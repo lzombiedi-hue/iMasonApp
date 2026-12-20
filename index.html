@@ -209,6 +209,7 @@ body.light .nx-hero{background:linear-gradient(150deg,rgba(120,190,20,.2),#fff 6
 </nav>
 
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const theories=[
 {id:'moon',cat:'SPACE',title:'Луна: случайность или совпадение?',level:'SPECULATIVE',date:'FILE 001',desc:'Почему Луна кажется такой необычной? Разбираем популярные идеи о её происхождении и реальные научные объяснения.',body:'Луна действительно обладает примечательными особенностями: её видимый размер на земном небе близок к видимому размеру Солнца, а приливное взаимодействие влияет на Землю. Из-за этого возникали самые разные предположения о её происхождении. Современная основная научная модель говорит, что Луна сформировалась после гигантского столкновения ранней Земли с крупным небесным телом. Версии об искусственном происхождении Луны не имеют надёжных подтверждений.',status:'Научная модель происхождения Луны хорошо подкреплена данными; версия об искусственном спутнике — спекуляция.',source:'NASA — Moon facts; NASA Solar System Exploration.'},
@@ -514,15 +515,18 @@ document.getElementById('newsAI').addEventListener('click',newsAISearch);
 document.getElementById('newsQ').addEventListener('keydown',e=>{if(e.key==='Enter')newsAISearch()});
 /* ===== конец добавленного ===== */
 
-/* ===== ДОБАВЛЕНО: друзья по юзернейму, комментарии и лайки (нужен вход в claude.ai) ===== */
-const SOC={db:null,uid:null,on:false,share:false,myun:'',first:true,out:{},prof:{},un:{},th:{},com:{},tl:{},cl:{},built:false,openTk:''};
+/* ===== MASONAPP SOCIAL: SUPABASE AUTH + FRIENDS + COMMENTS + LIKES ===== */
+const SUPABASE_URL='https://zxvxdnvluirflgtixyus.supabase.co';
+const SUPABASE_ANON_KEY='sb_publishable_R6mWB1kOP9tH7-hrXXA1uw_HRtZJC4h';
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+const SOC={db:sb,uid:null,on:false,share:false,myun:'',first:true,out:{},prof:{},un:{},th:{},com:{},tl:{},cl:{},built:false,openTk:'',requests:[]};
 try{SOC.share=localStorage.getItem('conspiracy_share')==='1'}catch(e){}
 const cut=(v,n)=>String(v==null?'':v).slice(0,n);
-const sid=v=>cut(v,40).replace(/[^\w-]/g,'_');
-const CODE_RE=/^[\w.\-:@+~]{3,200}$/,UN_RE=/^[a-z0-9_]{3,20}$/;
+const sid=v=>cut(v,80).replace(/[^\w-]/g,'_');
+const UN_RE=/^[a-z0-9_]{3,20}$/;
 const socName=u=>{const p=SOC.prof[u];return p?(p.username?'@'+p.username:p.nick||'Без ника'):'Без ника'};
-const tkey=t=>t.id.startsWith('f_')?t.id:userItems.some(x=>x.id===t.id)?'f_'+sid(SOC.uid.slice(0,12))+'_'+sid(t.id):t.id;
-function socFriends(){const me=SOC.uid,mine=SOC.out[me]||[];return mine.filter(f=>(SOC.out[f]||[]).includes(me))}
+const tkey=t=>t.id.startsWith('f_')?t.id:userItems.some(x=>x.id===t.id)?'u_'+sid(t.id):t.id;
+function socFriends(){return Object.keys(SOC.out[SOC.uid]||{}).filter(Boolean)}
 function socCompute(){
  SOC.un={};Object.keys(SOC.prof).forEach(u=>{if(SOC.prof[u].username)SOC.un[SOC.prof[u].username]=u});
  friendItems=[];
@@ -531,89 +535,160 @@ function socCompute(){
    friendItems.push({id:'f_'+sid(f.slice(0,12))+'_'+sid(it.id),cat:AI_CATS.includes(it.cat)?it.cat:'MYSTERY',title:cut(it.title,90),level:'FRIEND FILE',date:'ОТ ДРУГА: '+socName(f),desc:cut(it.desc,250),body:cut(it.body,1500),status:cut(it.status,300)||'Пользовательская гипотеза друга.',source:cut(it.source,180)||'Источник не указан.'})})});
  socRender();if(typeof render==='function')render();socRefreshModal();
 }
-function socLoginBox(){const x=document.getElementById('claudeLoginBox');if(!x)return;x.innerHTML=SOC.on?'<div class="news-desc">✓ АККАУНТ CLAUDE ПОДКЛЮЧЁН. ДРУЗЬЯ, КОММЕНТАРИИ И ЛАЙКИ ДОСТУПНЫ.</div>':'<div class="news-desc" style="margin-bottom:12px">АККАУНТ CLAUDE НЕ ПОДКЛЮЧЁН. ВОЙДИ, ЧТОБЫ РАБОТАЛИ ДРУЗЬЯ, КОММЕНТАРИИ И ЛАЙКИ.</div><a class="btn" href="https://claude.ai/artifact/3FnrjGn2qt6HtmKa8D3M4t" target="_blank" rel="noopener">ВОЙТИ ЧЕРЕЗ CLAUDE ↗</a>'}
+function socAuthBox(){
+ const x=document.getElementById('claudeLoginBox');if(!x)return;
+ if(SOC.on){
+  const p=SOC.prof[SOC.uid]||{};
+  x.innerHTML=`<div class="kicker">SUPABASE ACCOUNT / ONLINE</div><h3 style="margin:8px 0">АККАУНТ ПОДКЛЮЧЁН</h3><p class="news-desc">Вход выполнен. Твой email не показывается другим пользователям.</p><div class="news-meta">${esc(p.username?'@'+p.username:'ЮЗЕРНЕЙМ НЕ ЗАДАН')}</div><button class="btn secondary" onclick="socSignOut()">ВЫЙТИ ИЗ АККАУНТА</button>`;
+ }else{
+  x.innerHTML=`<div class="kicker">ACCOUNT CONNECTION / SUPABASE</div><h3 style="margin:8px 0">ВОЙТИ ИЛИ СОЗДАТЬ АККАУНТ</h3><p class="news-desc">Один аккаунт MasonApp для лайков, комментариев и друзей на разных устройствах.</p><div class="form"><input id="socEmail" type="email" autocomplete="email" placeholder="EMAIL"><input id="socPassword" type="password" autocomplete="current-password" minlength="8" placeholder="ПАРОЛЬ (МИНИМУМ 8 СИМВОЛОВ)"><div class="profile-form-grid"><button class="btn" onclick="socSignIn()">ВОЙТИ ↗</button><button class="btn secondary" onclick="socSignUp()">СОЗДАТЬ АККАУНТ</button></div><div class="news-desc" id="socAuthStatus" aria-live="polite"></div></div>`;
+ }
+}
+function socLoginBox(){socAuthBox()}
 function socRender(){
  socLoginBox();
  const b=document.getElementById('friendsBox');if(!b)return;
- if(!SOC.on){b.innerHTML='<div class="empty">ДРУЗЬЯ, КОММЕНТАРИИ И ЛАЙКИ РАБОТАЮТ В ВЕРСИИ НА CLAUDE.AI. НУЖНО ВОЙТИ В АККАУНТ.</div>';SOC.built=false;return}
+ if(!SOC.on){b.innerHTML='<div class="empty">ВОЙДИ ИЛИ СОЗДАЙ АККАУНТ В РАЗДЕЛЕ «ПРОФИЛЬ», ЧТОБЫ ПОЛЬЗОВАТЬСЯ ДРУЗЬЯМИ.</div>';SOC.built=false;return}
  if(!SOC.built){SOC.built=true;
   b.innerHTML=`<div class="kicker">МОЙ ЮЗЕРНЕЙМ</div><div class="news-desc" id="unameCur" style="margin:6px 0"></div><div class="toolbar" style="margin:8px 0 16px"><div class="search"><input id="unameIn" placeholder="a-z, 0-9, _ (3–20 символов)" autocomplete="off" autocapitalize="none"></div><button class="btn secondary" onclick="socAct('setname')">СОХРАНИТЬ</button></div>
-  <div class="kicker">ДОБАВИТЬ ДРУГА ПО ЮЗЕРНЕЙМУ</div><div class="toolbar" style="margin:8px 0 16px"><div class="search"><input id="friendName" placeholder="@username друга" autocomplete="off" autocapitalize="none"></div><button class="btn" onclick="socAct('addname')">ДОБАВИТЬ ↗</button></div>
-  <button class="btn secondary" id="shareBtn" onclick="socAct('toggle')"></button><div class="news-desc" style="margin:8px 0 18px">Включи, чтобы друзья видели теории, которые ты добавил(а) через «Предложить теорию». Технически данные доступны всем, у кого есть доступ к приложению.</div><div id="friendsLists"></div>`}
+  <div class="kicker">ДОБАВИТЬ ДРУГА ПО ЮЗЕРНЕЙМУ</div><div class="toolbar" style="margin:8px 0 16px"><div class="search"><input id="friendName" placeholder="@username друга" autocomplete="off" autocapitalize="none"></div><button class="btn" onclick="socAct('addname')">ОТПРАВИТЬ ↗</button></div>
+  <button class="btn secondary" id="shareBtn" onclick="socAct('toggle')"></button><div class="news-desc" style="margin:8px 0 18px">Друзья смогут видеть теории, которые ты добавил(а) через «Предложить теорию».</div><div id="friendsLists"></div>`}
  document.getElementById('shareBtn').textContent='ДЕЛИТЬСЯ МОИМИ ТЕОРИЯМИ: '+(SOC.share?'ВКЛ':'ВЫКЛ');
- document.getElementById('unameCur').textContent=SOC.myun?'Твой юзернейм: @'+SOC.myun:'Юзернейм не задан. Друзья смогут найти тебя только после того, как ты его задашь.';
- const me=SOC.uid,mine=SOC.out[me]||[],fr=socFriends();
- const inc=Object.keys(SOC.out).filter(u=>u!==me&&(SOC.out[u]||[]).includes(me)&&!mine.includes(u));
- const pend=mine.filter(u=>!fr.includes(u));
+ document.getElementById('unameCur').textContent=SOC.myun?'Твой юзернейм: @'+SOC.myun:'Юзернейм не задан.';
+ const req=SOC.requests, incoming=req.filter(r=>r.receiver_id===SOC.uid&&r.status==='pending'), outgoing=req.filter(r=>r.sender_id===SOC.uid&&r.status==='pending'), friends=req.filter(r=>r.status==='accepted'&&(r.sender_id===SOC.uid||r.receiver_id===SOC.uid));
+ const friendIds=friends.map(r=>r.sender_id===SOC.uid?r.receiver_id:r.sender_id);
+ SOC.out[SOC.uid]=Object.fromEntries(friendIds.map(id=>[id,true]));
  const row=(u,btn)=>`<div class="news-item" style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><b>${esc(socName(u))}</b>${SOC.prof[u]&&SOC.prof[u].username?`<div class="news-meta" style="margin:4px 0 0">${esc(SOC.prof[u].nick||'')}</div>`:''}</div><div>${btn}</div></div>`;
- const bt=(k,u,t,c)=>`<button class="btn ${c===undefined?'secondary':c}" onclick="socAct('${k}','${esc(u)}')">${t}</button>`;
+ const bt=(k,u,t)=>`<button class="btn secondary" onclick="socAct('${k}','${esc(u)}')">${t}</button>`;
  const sec=(t,a)=>a.length?`<div class="kicker" style="margin:18px 0 8px">${t} (${a.length})</div><div class="news-list">${a.join('')}</div>`:'';
- document.getElementById('friendsLists').innerHTML=sec('ЗАПРОСЫ В ДРУЗЬЯ',inc.map(u=>row(u,bt('add',u,'ПРИНЯТЬ',''))))+sec('МОИ ДРУЗЬЯ',fr.map(u=>row(u,bt('rm',u,'УДАЛИТЬ'))))+sec('ОТПРАВЛЕННЫЕ ЗАПРОСЫ',pend.map(u=>row(u,bt('rm',u,'ОТМЕНИТЬ'))))||'<div class="empty">ДРУЗЕЙ ПОКА НЕТ. ДОБАВЬ ИХ ПО ЮЗЕРНЕЙМУ.</div>';
+ document.getElementById('friendsLists').innerHTML=
+  sec('ВХОДЯЩИЕ ЗАПРОСЫ',incoming.map(r=>row(r.sender_id,bt('accept',r.id,'ПРИНЯТЬ'))))+
+  sec('МОИ ДРУЗЬЯ',friendIds.map(u=>row(u,bt('rm',u,'УДАЛИТЬ'))))+
+  sec('ОТПРАВЛЕННЫЕ ЗАПРОСЫ',outgoing.map(r=>row(r.receiver_id,bt('cancel',r.id,'ОТМЕНИТЬ'))))||
+  '<div class="empty">ДРУЗЕЙ ПОКА НЕТ. ДОБАВЬ ИХ ПО ЮЗЕРНЕЙМУ.</div>';
 }
 function socCommentsHTML(tk){
- if(!SOC.on)return '<p class="meta" style="margin-top:22px">ЛАЙКИ И КОММЕНТАРИИ РАБОТАЮТ В ВЕРСИИ НА CLAUDE.AI (НУЖЕН ВХОД В АККАУНТ).</p>';
- const likes=Object.values(SOC.tl).filter(a=>a.includes(tk)).length,liked=(SOC.tl[SOC.uid]||[]).includes(tk),mc=SOC.cl[SOC.uid]||[];
- const list=[];Object.keys(SOC.com).forEach(u=>SOC.com[u].forEach(c=>{if(c.tk===tk)list.push({...c,u})}));list.sort((a,b)=>a.t-b.t);
- const cn=id=>Object.values(SOC.cl).filter(a=>a.includes(id)).length;
+ if(!SOC.on)return '<p class="meta" style="margin-top:22px">ВОЙДИ В АККАУНТ, ЧТОБЫ СТАВИТЬ ЛАЙКИ И ОСТАВЛЯТЬ КОММЕНТАРИИ.</p>';
+ const likes=SOC.tl.filter(a=>a.theory_key===tk).length,liked=SOC.tl.some(a=>a.theory_key===tk&&a.user_id===SOC.uid);
+ const list=SOC.com.filter(c=>c.theory_key===tk).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
+ const cn=id=>SOC.cl.filter(a=>a.comment_id===id).length;
  return `<p class="meta" style="margin-top:22px">REACTIONS</p><button class="btn secondary" onclick="socAct('tlike','${esc(tk)}')">${liked?'♥':'♡'} ${likes}</button>
- <p class="meta" style="margin-top:18px">КОММЕНТАРИИ (${list.length})</p><div class="news-list">${list.map(c=>`<div class="news-item"><div class="news-meta">${esc(socName(c.u))} / ${esc(new Date(c.t).toLocaleDateString())}</div><div class="news-desc">${esc(c.text)}</div><div style="display:flex;gap:8px;margin-top:8px"><button class="btn secondary" onclick="socAct('clike','${esc(c.id)}')">${mc.includes(c.id)?'♥':'♡'} ${cn(c.id)}</button>${c.u===SOC.uid?`<button class="btn secondary" onclick="socAct('cdel','${esc(c.id)}')">✕</button>`:''}</div></div>`).join('')||'<div class="news-desc">ПОКА НЕТ КОММЕНТАРИЕВ. БУДЬ ПЕРВЫМ.</div>'}</div>
+ <p class="meta" style="margin-top:18px">КОММЕНТАРИИ (${list.length})</p><div class="news-list">${list.map(c=>`<div class="news-item"><div class="news-meta">${esc(socName(c.user_id))} / ${esc(new Date(c.created_at).toLocaleDateString())}</div><div class="news-desc">${esc(c.text)}</div><div style="display:flex;gap:8px;margin-top:8px"><button class="btn secondary" onclick="socAct('clike','${esc(c.id)}')">${SOC.cl.some(a=>a.comment_id===c.id&&a.user_id===SOC.uid)?'♥':'♡'} ${cn(c.id)}</button>${c.user_id===SOC.uid?`<button class="btn secondary" onclick="socAct('cdel','${esc(c.id)}')">✕</button>`:''}</div></div>`).join('')||'<div class="news-desc">ПОКА НЕТ КОММЕНТАРИЕВ. БУДЬ ПЕРВЫМ.</div>'}</div>
  <div class="form" style="margin-top:12px"><textarea id="cmText" maxlength="300" placeholder="Твой комментарий"></textarea><button class="btn" onclick="socAct('csend','${esc(tk)}')">ОТПРАВИТЬ ↗</button></div>`;
 }
 function socRefreshModal(){const b=document.getElementById('socBox'),m=document.getElementById('modal');if(!b||!m||!m.classList.contains('open'))return;const v=document.getElementById('cmText'),val=v?v.value:'';b.innerHTML=socCommentsHTML(SOC.openTk);const n=document.getElementById('cmText');if(n)n.value=val}
-const fail=()=>toast('НЕ УДАЛОСЬ СОХРАНИТЬ. ПРОВЕРЬ ДОСТУП К ПРИЛОЖЕНИЮ');
-function socSetOut(list){return SOC.db.doc('outgoing/'+SOC.uid).set({to:[...new Set(list)].slice(0,200)}).catch(fail)}
-function socPushProfile(){if(!SOC.on)return;return SOC.db.doc('profiles/'+SOC.uid).set({nick:cut(profileData.nickname||'Без ника',30),username:SOC.myun||'',t:Date.now()}).catch(()=>{})}
-function socPushTheories(){if(!SOC.on)return;const items=SOC.share?userItems.slice(0,30).map(t=>({id:t.id,cat:t.cat,title:t.title,desc:t.desc,body:t.body,status:t.status,source:t.source})):[];return SOC.db.doc('theories/'+SOC.uid).set({on:SOC.share,items,t:Date.now()}).catch(()=>{})}
-function socToggleList(col,store,id){const cur=store[SOC.uid]||[];const n=cur.includes(id)?cur.filter(x=>x!==id):[...cur,id].slice(-500);store[SOC.uid]=n;socRefreshModal();SOC.db.doc(col+'/'+SOC.uid).set({ids:n}).catch(fail)}
-function socAct(k,u){
- if(!SOC.on)return;const mine=SOC.out[SOC.uid]||[];
- if(k==='tlike')return socToggleList('tlikes',SOC.tl,u);
- if(k==='clike')return socToggleList('clikes',SOC.cl,u);
- if(k==='csend'){const el=document.getElementById('cmText'),text=el?el.value.trim().slice(0,300):'';if(!text){toast('НАПИШИ КОММЕНТАРИЙ');return}
-  const n=[...(SOC.com[SOC.uid]||[]),{id:sid(SOC.uid.slice(0,10))+'_'+Date.now().toString(36),tk:u,text,t:Date.now()}].slice(-100);
-  SOC.com[SOC.uid]=n;el.value='';socRefreshModal();SOC.db.doc('comments/'+SOC.uid).set({items:n}).catch(fail);return}
- if(k==='cdel'){const n=(SOC.com[SOC.uid]||[]).filter(c=>c.id!==u);SOC.com[SOC.uid]=n;socRefreshModal();SOC.db.doc('comments/'+SOC.uid).set({items:n}).catch(fail);return}
- if(k==='toggle'){SOC.share=!SOC.share;try{localStorage.setItem('conspiracy_share',SOC.share?'1':'0')}catch(e){}socPushTheories();socRender();toast(SOC.share?'ДРУЗЬЯ ВИДЯТ ТВОИ ТЕОРИИ':'ТЕОРИИ СКРЫТЫ');return}
- if(k==='setname'){const v=document.getElementById('unameIn').value.trim().replace(/^@/,'').toLowerCase();
+function socStatus(msg){const x=document.getElementById('socAuthStatus');if(x)x.textContent=msg;else toast(msg)}
+async function socSignUp(){
+ const email=document.getElementById('socEmail')?.value.trim(),password=document.getElementById('socPassword')?.value;
+ if(!email||!password||password.length<8){socStatus('ВВЕДИ EMAIL И ПАРОЛЬ НЕ КОРОЧЕ 8 СИМВОЛОВ');return}
+ socStatus('СОЗДАЮ АККАУНТ…');
+ const {data,error}=await sb.auth.signUp({email,password});
+ if(error){socStatus('ОШИБКА: '+error.message);return}
+ if(data.session){await socLoad();toast('АККАУНТ СОЗДАН')}
+ else socStatus('ПРОВЕРЬ ПОЧТУ И ПОДТВЕРДИ РЕГИСТРАЦИЮ, ЗАТЕМ ВОЙДИ.');
+}
+async function socSignIn(){
+ const email=document.getElementById('socEmail')?.value.trim(),password=document.getElementById('socPassword')?.value;
+ if(!email||!password){socStatus('ВВЕДИ EMAIL И ПАРОЛЬ');return}
+ socStatus('ВХОД…');const {error}=await sb.auth.signInWithPassword({email,password});
+ if(error){socStatus('ОШИБКА: '+error.message);return}
+ await socLoad();toast('ТЫ ВОШЁЛ В MASONAPP');
+}
+async function socSignOut(){await sb.auth.signOut();SOC.uid=null;SOC.on=false;SOC.built=false;SOC.prof={};SOC.com=[];SOC.tl=[];SOC.cl=[];SOC.requests=[];socRender();socRefreshModal();toast('ВЫХОД ВЫПОЛНЕН')}
+async function socLoad(){
+ const {data:{user}}=await sb.auth.getUser();if(!user)return;
+ SOC.uid=user.id;SOC.on=true;
+ await socRefreshData();
+ const nick=cut((typeof profileData!=='undefined'&&profileData.nickname)||'Без ника',30);
+ if(!SOC.prof[SOC.uid]){const {error}=await sb.from('profiles').upsert({id:SOC.uid,nick,username:null},{onConflict:'id'});if(error)console.warn('MasonApp profile:',error.message)}
+ SOC.myun=SOC.prof[SOC.uid]?.username||'';
+ socRender();socCompute();
+}
+async function socRefreshData(){
+ if(!SOC.on)return;
+ const results=await Promise.all([
+  sb.from('profiles').select('id,nick,username'),
+  sb.from('friend_requests').select('id,sender_id,receiver_id,status'),
+  sb.from('shared_theories').select('user_id,enabled,items'),
+  sb.from('comments').select('id,user_id,theory_key,text,created_at').order('created_at',{ascending:true}).limit(1000),
+  sb.from('theory_likes').select('user_id,theory_key'),
+  sb.from('comment_likes').select('user_id,comment_id')
+ ]);
+ const err=results.find(r=>r.error);if(err){console.error('Supabase load:',err.error);return}
+ const [profiles,requests,theories,comments,tl,cl]=results.map(r=>r.data||[]);
+ SOC.prof={};profiles.forEach(p=>SOC.prof[p.id]={nick:cut(p.nick,30),username:p.username||''});
+ SOC.requests=requests;const accepted=requests.filter(r=>r.status==='accepted'&&(r.sender_id===SOC.uid||r.receiver_id===SOC.uid));SOC.out[SOC.uid]=Object.fromEntries(accepted.map(r=>[r.sender_id===SOC.uid?r.receiver_id:r.sender_id,true]));SOC.th={};theories.forEach(t=>SOC.th[t.user_id]={on:t.enabled,items:Array.isArray(t.items)?t.items:[]});
+ SOC.com=comments;SOC.tl=tl;SOC.cl=cl;
+ SOC.myun=SOC.prof[SOC.uid]?.username||'';
+ socCompute();
+}
+async function socPushProfile(){
+ if(!SOC.on)return;
+ const nick=cut((typeof profileData!=='undefined'&&profileData.nickname)||'Без ника',30);
+ const {error}=await sb.from('profiles').upsert({id:SOC.uid,nick,username:SOC.myun||null},{onConflict:'id'});
+ if(error)console.error(error);
+}
+async function socPushTheories(){
+ if(!SOC.on)return;
+ const items=SOC.share?userItems.slice(0,30).map(t=>({id:t.id,cat:t.cat,title:t.title,desc:t.desc,body:t.body,status:t.status,source:t.source})): [];
+ const {error}=await sb.from('shared_theories').upsert({user_id:SOC.uid,enabled:SOC.share,items,updated_at:new Date().toISOString()},{onConflict:'user_id'});
+ if(error)toast('НЕ УДАЛОСЬ СОХРАНИТЬ ТЕОРИИ');
+}
+async function socToggleLike(table,where){
+ const {data,error}=await sb.from(table).select('*').match(where).maybeSingle();
+ if(error){toast('ОШИБКА ЗАГРУЗКИ ЛАЙКА');return}
+ if(data){const {error:e}=await sb.from(table).delete().match(where);if(e)toast('НЕ УДАЛОСЬ УБРАТЬ ЛАЙК')}
+ else{const {error:e}=await sb.from(table).insert(where);if(e)toast('НЕ УДАЛОСЬ ПОСТАВИТЬ ЛАЙК')}
+ await socRefreshData();socRefreshModal();
+}
+async function socAct(k,u){
+ if(!SOC.on){toast('СНАЧАЛА ВОЙДИ В АККАУНТ');return}
+ if(k==='tlike')return socToggleLike('theory_likes',{user_id:SOC.uid,theory_key:u});
+ if(k==='clike')return socToggleLike('comment_likes',{user_id:SOC.uid,comment_id:u});
+ if(k==='csend'){
+  const el=document.getElementById('cmText'),text=el?el.value.trim().slice(0,300):'';if(!text){toast('НАПИШИ КОММЕНТАРИЙ');return}
+  const {error}=await sb.from('comments').insert({user_id:SOC.uid,theory_key:u,text});
+  if(error){toast('НЕ УДАЛОСЬ ОТПРАВИТЬ КОММЕНТАРИЙ');return}
+  if(el)el.value='';await socRefreshData();socRefreshModal();return
+ }
+ if(k==='cdel'){const {error}=await sb.from('comments').delete().eq('id',u).eq('user_id',SOC.uid);if(error)toast('НЕ УДАЛОСЬ УДАЛИТЬ');await socRefreshData();socRefreshModal();return}
+ if(k==='toggle'){SOC.share=!SOC.share;try{localStorage.setItem('conspiracy_share',SOC.share?'1':'0')}catch(e){}await socPushTheories();socRender();toast(SOC.share?'ДРУЗЬЯ ВИДЯТ ТВОИ ТЕОРИИ':'ТЕОРИИ СКРЫТЫ');return}
+ if(k==='setname'){
+  const v=document.getElementById('unameIn').value.trim().replace(/^@/,'').toLowerCase();
   if(!UN_RE.test(v)){toast('ЮЗЕРНЕЙМ: 3–20 СИМВОЛОВ, a-z, 0-9, _');return}
-  if(SOC.un[v]&&SOC.un[v]!==SOC.uid){toast('ЭТОТ ЮЗЕРНЕЙМ УЖЕ ЗАНЯТ');return}
-  SOC.myun=v;SOC.prof[SOC.uid]={...(SOC.prof[SOC.uid]||{}),username:v};socPushProfile();socCompute();toast('ЮЗЕРНЕЙМ СОХРАНЁН');return}
- if(k==='addname'){const v=document.getElementById('friendName').value.trim().replace(/^@/,'').toLowerCase();
+  const {error}=await sb.from('profiles').update({username:v}).eq('id',SOC.uid);
+  if(error){toast(error.code==='23505'?'ЭТОТ ЮЗЕРНЕЙМ УЖЕ ЗАНЯТ':'НЕ УДАЛОСЬ СОХРАНИТЬ ЮЗЕРНЕЙМ');return}
+  SOC.myun=v;await socRefreshData();toast('ЮЗЕРНЕЙМ СОХРАНЁН');return
+ }
+ if(k==='addname'){
+  const v=document.getElementById('friendName').value.trim().replace(/^@/,'').toLowerCase();
   if(!SOC.myun){toast('СНАЧАЛА ЗАДАЙ СВОЙ ЮЗЕРНЕЙМ');return}
-  const f=SOC.un[v];
-  if(!f){toast('ПОЛЬЗОВАТЕЛЬ НЕ НАЙДЕН. ОН ДОЛЖЕН ЗАЙТИ В ПРИЛОЖЕНИЕ И ЗАДАТЬ ЮЗЕРНЕЙМ');return}
+  const f=Object.keys(SOC.prof).find(id=>SOC.prof[id].username===v);
+  if(!f){toast('ПОЛЬЗОВАТЕЛЬ НЕ НАЙДЕН');return}
   if(f===SOC.uid){toast('ЭТО ТВОЙ ЮЗЕРНЕЙМ');return}
-  if(mine.includes(f)){toast('УЖЕ ДОБАВЛЕН');return}
-  socSetOut([...mine,f]).then(()=>{document.getElementById('friendName').value='';toast('ЗАПРОС ОТПРАВЛЕН')});return}
- if(!CODE_RE.test(u||''))return;
- if(k==='add'){socSetOut([...mine,u]);toast('ДРУГ ДОБАВЛЕН')}
- if(k==='rm'){socSetOut(mine.filter(x=>x!==u))}
+  if(SOC.requests.some(r=>r.status==='accepted'&&((r.sender_id===SOC.uid&&r.receiver_id===f)||(r.sender_id===f&&r.receiver_id===SOC.uid)))){toast('ВЫ УЖЕ ДРУЗЬЯ');return}
+  const {error}=await sb.from('friend_requests').insert({sender_id:SOC.uid,receiver_id:f});
+  if(error){toast(error.code==='23505'?'ЗАПРОС УЖЕ ОТПРАВЛЕН':'НЕ УДАЛОСЬ ОТПРАВИТЬ ЗАПРОС');return}
+  document.getElementById('friendName').value='';await socRefreshData();toast('ЗАПРОС ОТПРАВЛЕН');return
+ }
+ if(k==='accept'){const {error}=await sb.from('friend_requests').update({status:'accepted'}).eq('id',u).eq('receiver_id',SOC.uid);if(error)toast('НЕ УДАЛОСЬ ПРИНЯТЬ ЗАПРОС');await socRefreshData();return}
+ if(k==='cancel'){const {error}=await sb.from('friend_requests').delete().eq('id',u).eq('sender_id',SOC.uid);if(error)toast('НЕ УДАЛОСЬ ОТМЕНИТЬ ЗАПРОС');await socRefreshData();return}
+ if(k==='rm'){const {error}=await sb.from('friend_requests').delete().or(`and(sender_id.eq.${SOC.uid},receiver_id.eq.${u}),and(sender_id.eq.${u},receiver_id.eq.${SOC.uid})`);if(error)toast('НЕ УДАЛОСЬ УДАЛИТЬ ДРУГА');await socRefreshData();return}
 }
 async function socInit(){
  socRender();
  try{
-  if(!(window.claude&&claude.use))return;
-  const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
-  if(!db||!user)return;
-  const uid=user.id?await user.id():null;if(!uid)return;
-  SOC.db=db;SOC.uid=uid;SOC.on=true;const er=()=>{};
-  const ids=d=>{const a=(d.data()||{}).ids;return Array.isArray(a)?a.filter(x=>typeof x==='string').slice(0,500):[]};
-  db.collection('outgoing').onSnapshot(sn=>{SOC.out={};sn.docs.forEach(d=>{const t=(d.data()||{}).to;SOC.out[d.id]=Array.isArray(t)?t.filter(x=>typeof x==='string'&&CODE_RE.test(x)).slice(0,200):[]});socCompute()},er);
-  db.collection('profiles').onSnapshot(sn=>{SOC.prof={};sn.docs.forEach(d=>{const x=d.data()||{},un=cut(x.username,20);SOC.prof[d.id]={nick:cut(x.nick,30),username:UN_RE.test(un)?un:''}});
-   if(SOC.first){SOC.first=false;SOC.myun=(SOC.prof[uid]||{}).username||'';socPushProfile()}
-   socCompute()},er);
-  db.collection('theories').onSnapshot(sn=>{SOC.th={};sn.docs.forEach(d=>{SOC.th[d.id]=d.data()||{}});socCompute()},er);
-  db.collection('comments').onSnapshot(sn=>{SOC.com={};sn.docs.forEach(d=>{const a=(d.data()||{}).items;SOC.com[d.id]=Array.isArray(a)?a.filter(c=>c&&typeof c.text==='string'&&c.id&&c.tk).slice(-100).map(c=>({id:sid(c.id),tk:sid(c.tk),text:cut(c.text,300),t:Number(c.t)||0})):[]});socRefreshModal()},er);
-  db.collection('tlikes').onSnapshot(sn=>{SOC.tl={};sn.docs.forEach(d=>{SOC.tl[d.id]=ids(d)});socRefreshModal()},er);
-  db.collection('clikes').onSnapshot(sn=>{SOC.cl={};sn.docs.forEach(d=>{SOC.cl[d.id]=ids(d)});socRefreshModal()},er);
-  if(SOC.share)socPushTheories();socRender();
- }catch(e){}
+  const {data:{session}}=await sb.auth.getSession();
+  if(session)await socLoad();else socRender();
+  sb.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>{if(session)socLoad();else{SOC.uid=null;SOC.on=false;SOC.built=false;socRender();socRefreshModal()}},0)});
+  setInterval(()=>{if(SOC.on&&!document.hidden)socRefreshData()},15000);
+ }catch(e){console.error('MasonApp auth init:',e);toast('НЕ УДАЛОСЬ ПОДКЛЮЧИТЬ АККАУНТ')}
 }
-const _saveProfile=saveProfile;saveProfile=function(){const r=_saveProfile.apply(this,arguments);socPushProfile();return r};
+const _saveProfile=saveProfile;saveProfile=function(){const r=_saveProfile.apply(this,arguments);if(SOC.on)socPushProfile();return r};
 const _openSubmit=openSubmit;openSubmit=function(){_openSubmit.apply(this,arguments);const f=document.getElementById('submitForm');if(f)f.addEventListener('submit',()=>setTimeout(socPushTheories,50))};
 const _openTheory=openTheory;openTheory=function(id){_openTheory.apply(this,arguments);const t=all().find(x=>x.id===id);if(!t)return;SOC.openTk=tkey(t);const d=document.createElement('div');d.id='socBox';d.innerHTML=socCommentsHTML(SOC.openTk);document.getElementById('modalContent').append(d)};
 socInit();
-/* ===== конец добавленного ===== */
+/* ===== конец MASONAPP SOCIAL SUPABASE ===== */
 
 /* ===== ДОБАВЛЕНО: ещё 35 теорий (всего 50) ===== */
 (function(){
@@ -711,19 +786,20 @@ openProfileEditor=function(){_openProfileEditor.apply(this,arguments);
 /* ===== конец ===== */
 
 /* ===== ДОБАВЛЕНО: юзернейм в «Редактировать профиль» ===== */
-function socSetName(v){
+async function socSetName(v){
  v=String(v||'').trim().replace(/^@/,'').toLowerCase();
- if(!SOC.on){toast('ЮЗЕРНЕЙМ ДОСТУПЕН ПОСЛЕ ВХОДА В CLAUDE');return false}
+ if(!SOC.on){toast('СНАЧАЛА ВОЙДИ В АККАУНТ MASONAPP');return false}
  if(!UN_RE.test(v)){toast('ЮЗЕРНЕЙМ: 3–20 СИМВОЛОВ, a-z, 0-9, _');return false}
- if(SOC.un[v]&&SOC.un[v]!==SOC.uid){toast('ЭТОТ ЮЗЕРНЕЙМ УЖЕ ЗАНЯТ');return false}
- SOC.myun=v;SOC.prof[SOC.uid]={...(SOC.prof[SOC.uid]||{}),username:v};socPushProfile();socCompute();toast('ЮЗЕРНЕЙМ СОХРАНЁН');return true}
-function unameEditorHTML(){return '<p class="meta">ЮЗЕРНЕЙМ</p>'+(SOC.on?'<div class="form"><input id="unameEd" maxlength="20" placeholder="a-z, 0-9, _ (3–20 символов)" autocapitalize="none" autocomplete="off"><div class="news-desc" id="unameHint" style="margin:-4px 0 4px"></div><button class="btn" type="button" id="unameSave">СОХРАНИТЬ ЮЗЕРНЕЙМ</button></div>':'<div class="news-desc">Юзернейм доступен после входа в Claude: так приложение может проверить, что он свободен.</div>')}
+ const {error}=await sb.from('profiles').update({username:v}).eq('id',SOC.uid);
+ if(error){toast(error.code==='23505'?'ЭТОТ ЮЗЕРНЕЙМ УЖЕ ЗАНЯТ':'НЕ УДАЛОСЬ СОХРАНИТЬ ЮЗЕРНЕЙМ');return false}
+ SOC.myun=v;await socRefreshData();toast('ЮЗЕРНЕЙМ СОХРАНЁН');return true}
+function unameEditorHTML(){return '<p class="meta">ЮЗЕРНЕЙМ</p>'+(SOC.on?'<div class="form"><input id="unameEd" maxlength="20" placeholder="a-z, 0-9, _ (3–20 символов)" autocapitalize="none" autocomplete="off"><div class="news-desc" id="unameHint" style="margin:-4px 0 4px"></div><button class="btn" type="button" id="unameSave">СОХРАНИТЬ ЮЗЕРНЕЙМ</button></div>':'<div class="news-desc">Юзернейм доступен после входа в аккаунт MasonApp.</div>')}
 function unameWire(){const i=document.getElementById('unameEd');if(!i)return;i.value=SOC.myun||'';
  const hint=()=>{const v=i.value.trim().replace(/^@/,'').toLowerCase(),h=document.getElementById('unameHint');if(!h)return;
   if(!v){h.textContent=SOC.myun?'Сейчас: @'+SOC.myun:'Юзернейм не задан';return}
   h.textContent=!UN_RE.test(v)?'3–20 символов: a-z, 0-9, _':(SOC.un[v]&&SOC.un[v]!==SOC.uid)?'✕ Занят':v===SOC.myun?'Это твой текущий юзернейм':'✓ Свободен'};
  i.addEventListener('input',hint);hint();
- document.getElementById('unameSave').onclick=()=>{if(socSetName(i.value))hint()}}
+ document.getElementById('unameSave').onclick=async()=>{if(await socSetName(i.value))hint()}}
 function unameShow(){const n=document.getElementById('profileName');if(!n)return;let e=document.getElementById('profileUname');
  if(!e){e=document.createElement('div');e.id='profileUname';e.style.cssText='font:12px var(--mono);color:var(--acid);letter-spacing:.06em;margin:2px 0 6px';n.after(e)}
  e.textContent=SOC.myun?'@'+SOC.myun:''}
@@ -874,4 +950,4 @@ unameShow();
 </script>
 
 </body>
-</html>
+</html> 
