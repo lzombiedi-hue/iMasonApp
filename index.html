@@ -949,5 +949,186 @@ unameShow();
 })();
 </script>
 
+
+<style>
+/* MasonApp gifts + daily missions */
+/* Rarity gifts are glossy spherical bubbles, never teardrops. */
+.gift-orb{--rarity:#b46cff;position:relative;display:inline-flex;align-items:center;justify-content:center;width:58px;height:58px;flex:0 0 58px;border-radius:50%;isolation:isolate;overflow:hidden;border:1px solid color-mix(in srgb,var(--rarity) 78%,white);background:radial-gradient(circle at 30% 23%,rgba(255,255,255,.92) 0 2%,rgba(255,255,255,.48) 4%,transparent 13%),radial-gradient(circle at 36% 30%,color-mix(in srgb,var(--rarity) 45%,transparent),transparent 35%),radial-gradient(circle at 70% 76%,color-mix(in srgb,var(--rarity) 34%,transparent),transparent 42%),radial-gradient(circle at 50% 50%,rgba(255,255,255,.08),rgba(7,12,20,.14) 58%,rgba(255,255,255,.24) 72%,rgba(255,255,255,.04) 78%),rgba(91,113,180,.12);box-shadow:inset 5px 6px 12px rgba(255,255,255,.35),inset -7px -9px 16px rgba(0,0,0,.24),0 0 12px color-mix(in srgb,var(--rarity) 48%,transparent),0 0 28px color-mix(in srgb,var(--rarity) 24%,transparent);backdrop-filter:blur(3px)}
+.gift-orb:before{content:"";position:absolute;inset:5px 8px 8px 6px;border-radius:50%;border-top:2px solid rgba(255,255,255,.7);border-left:1px solid rgba(255,255,255,.3);transform:rotate(-28deg);pointer-events:none}
+.gift-orb:after{content:"";position:absolute;width:9px;height:5px;left:13px;top:10px;border-radius:50%;background:rgba(255,255,255,.72);filter:blur(1px);transform:rotate(-35deg);pointer-events:none}
+.gift-orb .gift-emoji{position:relative;z-index:1;font-size:27px;filter:drop-shadow(0 1px 3px rgba(0,0,0,.5))}
+.gift-card .gift-orb{width:76px;height:76px;flex-basis:76px;margin:2px auto 8px}
+.gift-card .gift-orb .gift-emoji{font-size:35px}
+.mission-row .gift-orb{margin-left:auto}
+.gift-bubble-list{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+#giftCoverRow .gift-orb{width:38px;height:38px;flex-basis:38px}
+#giftCoverRow .gift-orb .gift-emoji{font-size:20px}
+
+.mason-mission-launch{position:absolute;top:14px;left:15px;z-index:4;border:1px solid rgba(184,255,56,.35);background:rgba(10,14,8,.78);color:var(--acid);border-radius:18px;padding:10px 14px;font:10px var(--mono);letter-spacing:.08em;backdrop-filter:blur(14px)}
+.home-panel{position:relative}
+.gift-emoji{font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;font-size:30px;line-height:1.2}
+.gift-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.gift-card{border:1px solid var(--line);border-radius:18px;padding:13px;background:var(--bg);min-width:0}
+.gift-card.pinned{box-shadow:0 0 0 1px var(--rarity),0 0 22px color-mix(in srgb,var(--rarity) 22%,transparent)}
+.rarity-drop{display:inline-flex;align-items:center;gap:6px;font:10px var(--mono);color:var(--rarity)}
+.rarity-drop:before{content:"";width:14px;height:14px;flex:0 0 14px;border-radius:50%;background:radial-gradient(circle at 30% 25%,#fff 0 7%,color-mix(in srgb,var(--rarity) 75%,white) 18%,var(--rarity) 58%,color-mix(in srgb,var(--rarity) 45%,black) 100%);box-shadow:inset 1px 1px 3px rgba(255,255,255,.8),0 0 10px var(--rarity)}
+.mission-row{border:1px solid var(--line);border-radius:17px;padding:14px;margin:10px 0;background:rgba(255,255,255,.035)}
+.mission-row.done{border-color:#6d963b}
+.mission-row p{margin:8px 0;color:var(--muted);font-size:12px;line-height:1.5}
+.mission-row .btn{margin-top:8px;padding:9px 12px}
+.mission-tabs{display:flex;gap:8px;margin:14px 0}
+.mission-tabs button{border:1px solid var(--line);background:transparent;color:var(--muted);padding:10px 13px;border-radius:20px;font:10px var(--mono)}
+.mission-tabs button.active{border-color:var(--acid);color:var(--acid)}
+.gift-pin-btn{border:1px solid var(--line);background:transparent;color:var(--text);border-radius:14px;padding:8px 10px;font:9px var(--mono);margin-top:8px}
+.gift-pin-btn:disabled{opacity:.45}
+.gift-wall{padding:18px 0 4px}
+.gift-wall h3{margin:0 0 8px}
+@media(max-width:540px){.gift-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.mason-mission-launch{top:12px;left:12px;padding:9px 11px}}
+</style>
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const KEY='masonapp_gifts_v1', DAY='masonapp_mission_day_v1';
+const rarity={
+ epic:{label:'ЭПИЧЕСКИЙ',color:'#b46cff'},
+ legendary:{label:'ЛЕГЕНДАРНЫЙ',color:'#ffd34e'},
+ mythic:{label:'МИФИЧЕСКИЙ',color:'#ff514d'},
+ alien:{label:'ИНОПЛАНЕТНЫЙ',color:'#55e879'}
+};
+const missions=[
+{id:'m1',text:'Прочитай 3 теории в архиве.',gift:'🦄',rarity:'epic',kind:'read3'},
+{id:'m2',text:'Добавь трёх пользователей в друзья.',gift:'👽',rarity:'alien',kind:'friends3'},
+{id:'m3',text:'Создай аккаунт MasonApp через Gmail.',gift:'🪬',rarity:'epic',kind:'signup'},
+{id:'m4',text:'Отредактируй и сохрани свой профиль.',gift:'🍭',rarity:'mythic',kind:'edit'},
+{id:'m5',text:'Предложи свою теорию в главную ленту.',gift:'🌈',rarity:'legendary',kind:'submit'},
+{id:'m6',text:'Найди любые теории через поиск два раза.',gift:'👼',rarity:'epic',kind:'search2'},
+{id:'m7',text:'Открывай MasonApp два дня подряд.',gift:'🍬',rarity:'legendary',kind:'streak2'},
+{id:'m8',text:'Открой и отметь прочитанными все новости в ленте.',gift:'🤮',rarity:'mythic',kind:'newsall'},
+{id:'m9',text:'Поделись ссылкой на MasonApp в Telegram. Для автоматического подтверждения перехода друга нужна поддержка бота.',gift:'✡️',rarity:'legendary',kind:'referral'},
+{id:'m10',text:'Выполни любые четыре задания.',gift:'🎀',rarity:'epic',kind:'four'},
+{id:'m11',text:'Добавь три теории в избранное.',gift:'🧿',rarity:'epic',kind:'favorites3'},
+{id:'m12',text:'Проголосуй в одном опросе.',gift:'👑',rarity:'epic',kind:'vote'},
+{id:'m13',text:'Добавь описание в профиль и сохрани изменения.',gift:'🪅',rarity:'epic',kind:'bio'},
+{id:'m14',text:'Добавь хотя бы одну личную ссылку в профиль.',gift:'✝️',rarity:'mythic',kind:'link'},
+{id:'m15',text:'Прочитай пять разных теорий.',gift:'☮️',rarity:'mythic',kind:'read5'},
+{id:'m16',text:'Сохрани пять теорий в избранное.',gift:'💸',rarity:'mythic',kind:'favorites5'},
+{id:'m17',text:'Добавь пять друзей в MasonApp.',gift:'🪖',rarity:'legendary',kind:'friends5'},
+{id:'m18',text:'Найди через поиск три разные темы.',gift:'🫧',rarity:'legendary',kind:'search3'},
+{id:'m19',text:'Добавь десять разных теорий в избранное.',gift:'🔮',rarity:'alien',kind:'favorites10'},
+{id:'m20',text:'Добавь семь друзей в MasonApp.',gift:'🛸',rarity:'alien',kind:'friends7'}
+];
+let state={owned:[],pinned:[],completed:[],stats:{reads:[],searches:[],news:[]},lastOpen:'',streak:0,referrals:0};
+try{state={...state,...JSON.parse(localStorage.getItem(KEY)||'{}')};state.stats={reads:[],searches:[],news:[],...(state.stats||{})}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}};
+const escG=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function today(){return new Date().toISOString().slice(0,10)}
+function dayDiff(a,b){return Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/86400000)}
+const openDay=today();
+if(state.lastOpen!==openDay){if(state.lastOpen&&dayDiff(state.lastOpen,openDay)===1)state.streak=(state.streak||1)+1;else state.streak=1;state.lastOpen=openDay;save()}
+function getFriends(){try{return Object.values(SOC.out[SOC.uid]||{}).filter(Boolean).length}catch(e){return 0}}
+function condition(id){
+ const fav=(()=>{try{return JSON.parse(localStorage.getItem('conspiracy_saved')||'[]')}catch(e){return []}})();
+ switch(id){
+ case 'm1':case 'm15':return state.stats.reads.length>=(id==='m1'?3:5);
+ case 'm2':return getFriends()>=3;
+ case 'm3':return typeof SOC!=='undefined'&&SOC.on;
+ case 'm4':return !!state.edited;
+ case 'm5':return !!state.submitted;
+ case 'm6':return state.stats.searches.length>=2;
+ case 'm7':return state.streak>=2;
+ case 'm8':return state.newsAll===true;
+ case 'm9':return (state.referrals||0)>0;
+ case 'm10':return state.completed.length>=4;
+ case 'm11':return fav.length>=3;
+ case 'm12':return !!state.voted;
+ case 'm13':return !!state.bio;
+ case 'm14':return !!state.link;
+ case 'm16':return fav.length>=5;
+ case 'm17':return getFriends()>=5;
+ case 'm18':return state.stats.searches.length>=3;
+ case 'm19':return fav.length>=10;
+ case 'm20':return getFriends()>=7;
+ default:return false;
+ }
+}
+function grant(id){
+ const m=missions.find(x=>x.id===id);if(!m||state.owned.includes(id))return;
+ if(state.completed.includes(id)){toast('ЭТО ЗАДАНИЕ УЖЕ ВЫПОЛНЕНО СЕГОДНЯ');return}
+ if(!condition(id)){toast('ЗАДАНИЕ ЕЩЁ НЕ ВЫПОЛНЕНО');return}
+ const eligible=state.completed.length===0||state.lastClaimDay!==today();
+ if(!eligible){toast('ЗА ДЕНЬ МОЖНО ПОЛУЧИТЬ ТОЛЬКО ОДИН ПОДАРОК');return}
+ state.owned.push(id);state.completed.push(id);state.lastClaimDay=today();save();renderAll();toast('ПОДАРОК '+m.gift+' ПОЛУЧЕН!');
+ syncGifts();
+}
+function renderMissionList(){
+ const host=$('missionList');if(!host)return;
+ host.innerHTML=missions.map(m=>{
+ const done=state.owned.includes(m.id),ready=condition(m.id),locked=state.completed.length>0&&state.lastClaimDay===today();
+ return `<div class="mission-row ${done?'done':''}"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><b>${escG(m.text)}</b><span class="gift-orb" style="--rarity:${rarity[m.rarity].color}"><span class="gift-emoji">${m.gift}</span></span></div><div class="rarity-drop" style="--rarity:${rarity[m.rarity].color};margin-top:8px">${rarity[m.rarity].label}</div><div><button class="btn ${done?'secondary':''}" ${done||!ready||locked?'disabled':''} onclick="masonClaim('${m.id}')">${done?'ПОЛУЧЕНО':ready?'ЗАБРАТЬ ПОДАРОК':locked?'СЛЕДУЮЩЕЕ ЗАДАНИЕ — ЗАВТРА':'ВЫПОЛНИ ЗАДАНИЕ'}</button>${m.kind==='referral'?'<a class="gift-pin-btn" href="https://t.me/iMasonApp" target="_blank" rel="noopener">ОТКРЫТЬ БОТА</a>':''}</div></div>`
+ }).join('');
+}
+function renderRarities(){
+ const host=$('rarityList');if(!host)return;
+ host.innerHTML=Object.entries(rarity).map(([key,r])=>{
+ const arr=missions.filter(m=>m.rarity===key);
+ return `<div class="mission-row"><div class="rarity-drop" style="--rarity:${r.color};font-size:12px">${r.label}</div><p>Награды этой редкости и условия получения:</p><div class="gift-bubble-list">${arr.map(m=>`<span class="gift-orb" style="--rarity:${r.color}" title="${escG(m.text)}"><span class="gift-emoji">${m.gift}</span></span>`).join('')}</div><div style="margin-top:8px">${arr.map(m=>`<p style="font-size:10px;margin:5px 0">• ${escG(m.text)}</p>`).join('')}</div></div>`
+ }).join('');
+}
+function renderGifts(){
+ const host=$('profileGifts');if(!host)return;
+ const items=state.owned.map(id=>missions.find(m=>m.id===id)).filter(Boolean);
+ host.innerHTML=items.length?`<div class="gift-grid">${items.map(m=>`<div class="gift-card ${state.pinned.includes(m.id)?'pinned':''}" style="--rarity:${rarity[m.rarity].color}"><div class="gift-orb" style="--rarity:${rarity[m.rarity].color}"><span class="gift-emoji">${m.gift}</span></div><div class="rarity-drop" style="--rarity:${rarity[m.rarity].color};margin:8px 0">${rarity[m.rarity].label}</div><button class="gift-pin-btn" onclick="masonPin('${m.id}')">${state.pinned.includes(m.id)?'★ ОТКРЕПИТЬ':'☆ ЗАКРЕПИТЬ НА ОБЛОЖКЕ'}</button></div>`).join('')}</div>`:'<div class="pin-empty">ПОДАРКОВ ПОКА НЕТ. ВЫПОЛНЯЙ ЗАДАНИЯ, ЧТОБЫ СОБРАТЬ КОЛЛЕКЦИЮ.</div>';
+ const cover=$('profileCover');if(cover){let el=$('giftCoverRow');if(!el){el=document.createElement('div');el.id='giftCoverRow';el.style.cssText='position:absolute;left:16px;bottom:12px;display:flex;gap:7px;z-index:2';cover.append(el)}el.innerHTML=state.pinned.map(id=>missions.find(m=>m.id===id)).filter(Boolean).map(m=>`<span class="gift-orb" style="--rarity:${rarity[m.rarity].color}" title="${rarity[m.rarity].label}"><span class="gift-emoji">${m.gift}</span></span>`).join('')}
+}
+async function syncGifts(){
+ try{
+  if(typeof SOC==='undefined'||!SOC.on||!SOC.uid||typeof sb==='undefined')return;
+  const {error}=await sb.from('user_gifts').upsert({user_id:SOC.uid,owned:state.owned,pinned:state.pinned,updated_at:new Date().toISOString()},{onConflict:'user_id'});
+  if(error)console.warn('Gift sync requires user_gifts table:',error.message);
+ }catch(e){console.warn('Gift cloud sync unavailable',e)}
+}
+async function loadCloudGifts(){
+ try{
+  if(typeof SOC==='undefined'||!SOC.on||!SOC.uid||typeof sb==='undefined')return;
+  const {data,error}=await sb.from('user_gifts').select('owned,pinned').eq('user_id',SOC.uid).maybeSingle();
+  if(error){console.warn('Gift cloud load:',error.message);return}
+  if(data){state.owned=[...new Set([...(state.owned||[]),...(data.owned||[])])];state.pinned=[...new Set([...(state.pinned||[]),...(data.pinned||[])])];save();renderAll()}
+ }catch(e){console.warn(e)}
+}
+function renderAll(){renderMissionList();renderRarities();renderGifts()}
+window.masonClaim=grant;
+window.masonPin=id=>{if(!state.owned.includes(id))return;state.pinned=state.pinned.includes(id)?state.pinned.filter(x=>x!==id):[...state.pinned,id];save();renderGifts();syncGifts();toast('КОЛЛЕКЦИЯ ОБНОВЛЕНА')};
+function openMissions(tab='tasks'){
+ $('modalContent').innerHTML=`<div class="meta">MASONAPP / DAILY MISSIONS</div><h2>ЗАДАНИЯ<span class="acid">.</span></h2><p>Одно получение подарка в день. Выполняй условия внутри приложения — прогресс проверяется автоматически.</p><div class="mission-tabs"><button id="missionTabTasks" class="${tab==='tasks'?'active':''}" onclick="masonMissionTab('tasks')">ЗАДАНИЯ</button><button id="missionTabRare" class="${tab==='rare'?'active':''}" onclick="masonMissionTab('rare')">РЕДКОСТИ</button></div><div id="missionList" style="${tab==='tasks'?'':'display:none'}"></div><div id="rarityList" style="${tab==='rare'?'':'display:none'}"></div>`;
+ $('modal').classList.add('open');renderAll();
+}
+window.masonMissionTab=tab=>{ $('missionList').style.display=tab==='tasks'?'':'none';$('rarityList').style.display=tab==='rare'?'':'none';$('missionTabTasks').classList.toggle('active',tab==='tasks');$('missionTabRare').classList.toggle('active',tab==='rare');};
+function setupUI(){
+ const home=document.querySelector('.home-panel');
+ if(home&&!$('masonMissionLaunch')){const b=document.createElement('button');b.id='masonMissionLaunch';b.className='mason-mission-launch';b.textContent='✦ ЗАДАНИЯ';b.onclick=()=>openMissions();home.append(b)}
+ const links=$('linksPanel');
+ if(links&&!$('profileGiftsPanel')){const box=document.createElement('div');box.id='profileGiftsPanel';box.className='community-panel gift-wall';box.innerHTML='<div class="kicker">YOUR COLLECTION</div><h3>Мои подарки</h3><p>Все полученные подарки и их редкость видны посетителям профиля.</p><div id="profileGifts"></div>';links.after(box)}
+ renderAll();
+}
+function markRead(id){if(!state.stats.reads.includes(id))state.stats.reads.push(id);save();renderAll()}
+const oldTheory=window.openTheory;
+if(typeof oldTheory==='function')window.openTheory=function(id){markRead(id);return oldTheory.apply(this,arguments)};
+const oldSubmit=window.openSubmit;
+if(typeof oldSubmit==='function')window.openSubmit=function(){oldSubmit.apply(this,arguments);const f=$('submitForm');if(f&&!f.dataset.missionBound){f.dataset.missionBound='1';f.addEventListener('submit',()=>{state.submitted=true;save();setTimeout(renderAll,100)})}};
+const oldEdit=window.openProfileEditor;
+if(typeof oldEdit==='function')window.openProfileEditor=function(){oldEdit.apply(this,arguments);const f=$('profileForm');if(f&&!f.dataset.missionBound){f.dataset.missionBound='1';f.addEventListener('submit',()=>{state.edited=true;const bio=f.elements.bio?.value||'';state.bio=!!bio.trim();save();setTimeout(renderAll,300)})}};
+const search=$('searchInput');if(search){let last='';const track=()=>{const q=search.value.trim().toLowerCase();if(q.length>1&&q!==last){last=q;if(!state.stats.searches.includes(q))state.stats.searches.push(q);save();renderAll()}};search.addEventListener('change',track);search.addEventListener('keydown',e=>{if(e.key==='Enter')track()})}
+document.addEventListener('click',e=>{const a=e.target.closest('a');if(a&&a.closest('#newsList')){const title=a.textContent.trim();if(title&&!state.stats.news.includes(title))state.stats.news.push(title);const count=$('newsList')?.querySelectorAll('a').length||0;if(count&&state.stats.news.length>=count)state.newsAll=true;save();renderAll()}});
+document.addEventListener('click',e=>{if(e.target.closest('.poll-option')){state.voted=true;save();renderAll()}});
+const oldSaveProfile=window.saveProfile;if(typeof oldSaveProfile==='function')window.saveProfile=function(){const r=oldSaveProfile.apply(this,arguments);state.edited=true;state.bio=!!(window.profileData?.bio);save();renderAll();return r};
+const oldToggleFav=window.toggleFav;if(typeof oldToggleFav==='function')window.toggleFav=function(id){const r=oldToggleFav.apply(this,arguments);renderAll();return r};
+const oldSocRefresh=window.socRefreshData;if(typeof oldSocRefresh==='function')window.socRefreshData=async function(){const r=await oldSocRefresh.apply(this,arguments);await loadCloudGifts();renderAll();return r};
+const oldLinkAdd=window.lnkAdd;if(typeof oldLinkAdd==='function')window.lnkAdd=function(){const r=oldLinkAdd.apply(this,arguments);state.link=true;save();renderAll();return r};
+window.addEventListener('load',()=>{setupUI();setTimeout(setupUI,1200)});
+if(document.readyState!=='loading')setupUI();else document.addEventListener('DOMContentLoaded',setupUI);
+})();
+</script>
+
 </body>
 </html> 
