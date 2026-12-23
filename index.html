@@ -838,7 +838,7 @@ unameShow();
  }
  async function liveTheorySearch(q,page){
    if(liveBusy)return; liveBusy=true;
-   const box=$('aiFeed'); if(box){box.textContent='⟳ ИЩУ МАТЕРИАЛЫ ПО ТЕМЕ…';box.classList.add('busy')}
+   const box=$('wikiFeed'); if(box){box.textContent='⟳ ИЩУ МАТЕРИАЛЫ ПО ТЕМЕ…';box.classList.add('busy')}
    try{
      const hits=await Promise.race([wikiSearch(q,page),wait(18000)]);
      let added=0; hits.forEach(x=>{if(mergeCard(x))added++});
@@ -869,7 +869,7 @@ unameShow();
    let added=0;
    for(const x of pool.slice(0,9)){if(mergeCard(x))added++}
    if(typeof render==='function')render();
-   const box=$('aiFeed');
+   const box=$('wikiFeed');
    if(box)box.textContent=added?`ЕЩЁ ${added} МАТЕРИАЛОВ ЗАГРУЖЕНО`:'В ЛОКАЛЬНОМ АРХИВЕ ПОКА НЕТ НОВЫХ МАТЕРИАЛОВ';
    liveMore=pool.length>9;
  }
@@ -935,12 +935,12 @@ unameShow();
  if($('newsQ')){const bar=$('newsQ').closest('.toolbar');if(bar){bar.hidden=false;bar.style.display='flex';} $('newsQ').placeholder='ПОИСК ПО РЕАЛЬНЫМ НОВОСТЯМ…';}
  // Перехватываем старые обработчики, чтобы два RSS-запроса не запускались одновременно.
  if($('refreshNews'))$('refreshNews').addEventListener('click',e=>{e.stopImmediatePropagation();refreshLiveNews()},true);
- if($('newsAI'))$('newsAI').addEventListener('click',e=>{e.stopImmediatePropagation();refreshLiveNews()},true);
+ 
  // Дополнительная кнопка поиска новостей — использует ту же RSS-ленту.
  if($('refreshNews'))$('refreshNews').addEventListener('click',refreshLiveNews);
- if($('newsAI'))$('newsAI').addEventListener('click',refreshLiveNews);
- if($('newsQ'))$('newsQ').addEventListener('keydown',e=>{if(e.key==='Enter')refreshLiveNews()});
- try{aiLoad=function(){};aiCheck=function(){}}catch(e){}
+ 
+ 
+ 
  // Первичная загрузка после полной готовности приложения, затем каждые 15 минут.
  setTimeout(refreshLiveNews,900);
  setInterval(()=>{if(!document.hidden)refreshLiveNews()},15*60*1000);
@@ -1130,5 +1130,143 @@ if(document.readyState!=='loading')setupUI();else document.addEventListener('DOM
 })();
 </script>
 
+<style>
+#profileCover{position:relative;overflow:hidden}
+.profile-main,#linksPanel,#claudeLoginBox.mx-hide{display:none!important}
+#mxHero{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding-top:8px;color:#fff;text-shadow:0 1px 5px #000;z-index:1}
+#mxHero .mx-ava{width:62px;height:62px;border-radius:50%;padding:3px;margin-bottom:3px}
+#mxHero .avatar{width:100%;height:100%;margin:0;border:0;display:block}
+.mx-ava[data-f]{background:var(--f);box-shadow:0 0 14px 3px var(--f)}
+.mx-line{display:flex;align-items:center;justify-content:center;gap:7px;max-width:96%;white-space:nowrap}
+#mxHero .profile-name{margin:0;font-size:19px;overflow:hidden;text-overflow:ellipsis;max-width:45vw}
+#mxHero .profile-bio,#mxHero #profileUname{margin:0!important;font-size:11px;overflow:hidden;text-overflow:ellipsis}
+#mxHero .profile-stats{margin:2px 0 0;gap:10px;align-items:center;color:#ddd}
+.mx-ico{border:1px solid #fff5;background:#ffffff26;color:#fff;border-radius:50%;width:22px;height:22px;padding:0;flex:none;cursor:pointer}
+.mx-title{--f:#777;border:1px solid var(--f);color:var(--f);background:#0009;border-radius:20px;padding:2px 8px;font-size:10px;box-shadow:0 0 10px var(--f);text-shadow:0 0 7px var(--f);cursor:pointer}
+#mxLinks{position:absolute;left:calc(50% + 74px);top:26px}
+.mx-glass,#mxLinks,.pin-item,#profileGiftsPanel,.gift-card,#favNav,#menuBtn,.stats,.search,.filter,#friends .community-panel,#friends .btn,#friends input,#friends .nx-group,#friends .nx-row,#friends #friendsLists>*,.mx-row{border-radius:22px!important;border:1px solid rgba(255,255,255,.18)!important;background:linear-gradient(145deg,rgba(255,255,255,.13),rgba(255,255,255,.04))!important;backdrop-filter:blur(20px) saturate(170%);-webkit-backdrop-filter:blur(20px) saturate(170%);box-shadow:inset 0 1px 0 #ffffff40,0 8px 24px #0005}
+#mxLinks{color:#fff;font-size:11px;padding:7px 11px;cursor:pointer}
+#favNav,#menuBtn{border-radius:18px!important}
+.stats{overflow:hidden}.stat{border-color:#ffffff1a!important}
+.search input{background:transparent!important;border:0!important}
+.filter.active{border-color:var(--acid)!important}
+#friends .btn:not(.secondary){background:var(--acid)!important;color:#0b1005}
+.profile-pins{text-align:center}.pin-list{display:flex!important;flex-direction:column;gap:10px;max-width:480px;margin:auto}.pin-item{padding:16px;text-align:center}
+#giftCoverRow{inset:0!important;display:block!important;pointer-events:none}
+#giftCoverRow .gift-orb{position:absolute;width:28px;height:28px;margin:-14px}
+#giftCoverRow .gift-emoji{font-size:15px!important}
+#profileGifts .gift-card:nth-child(n+4){display:none}
+.mx-row{padding:13px 15px;margin:9px 0;display:block;color:inherit;text-decoration:none}
+.mx-fr{display:flex;flex-wrap:wrap;gap:8px}.mx-fr button{--f:#777;border:3px solid var(--f);box-shadow:0 0 10px var(--f);background:none;color:inherit;border-radius:18px;padding:8px 10px}
+.mx-fr button:disabled{opacity:.35}.mx-fr button.on{background:#ffffff2a}
+#mxHero{position:relative;inset:auto;margin-top:-42px;padding:0 8px 16px;color:var(--text);text-shadow:none;pointer-events:none}
+#mxHero button,#mxHero .mx-ava{pointer-events:auto}
+#mxHero .mx-ava{width:116px;height:116px;padding:4px;margin-bottom:16px}
+#mxHero .mx-line{gap:10px;margin-bottom:6px;flex-wrap:wrap}
+#mxHero .profile-name{font-size:28px;max-width:80vw}
+#mxHero .profile-bio,#mxHero #profileUname{font-size:15px!important;white-space:normal}
+#mxHero .profile-stats{font-size:13px;color:var(--muted);gap:16px}
+.mx-ico{width:36px;height:36px;font-size:18px;background:#8884;color:var(--text)}
+.mx-title{font-size:13px;padding:4px 12px}
+#mxLinks{top:52px;left:calc(50% + 72px);font-size:13px;z-index:3}
+#giftCoverRow .gift-orb{width:40px;height:40px;margin:-20px}
+#giftCoverRow .gift-emoji{font-size:22px!important}
+#profileGiftsPanel{padding:20px 18px!important;margin-top:13px}
+</style>
+<script>
+document.addEventListener('DOMContentLoaded',()=>{
+const $=i=>document.getElementById(i);
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const reads=()=>new Set((get('masonapp_gifts_v1',{}).stats||{}).reads||[]).size;
+const T=[[3,'новичок','#b9b9b9'],[10,'в новой соте','#4db8ff'],[40,'мечта','#b46cff'],[70,'рептилоид','#ffe14d'],[100,'масон','#ff4d4d'],[200,'инопланетянин','#2ff0c0'],[500,'бог','#fff6b0']];
+const F=[[10,'голубая','#4db8ff'],[40,'фиолетовая','#b46cff'],[70,'жёлтая','#ffe14d'],[100,'красная','#ff4d4d'],[200,'бирюзовая','#2ff0c0'],[500,'жёлто-белая','#fff6b0']];
+const sheet=h=>{$('modalContent').innerHTML=h;$('modal').classList.add('open')};
+const el=(tag,cls,id,text)=>{const e=document.createElement(tag);e.className=cls;if(id)e.id=id;if(text)e.textContent=text;return e};
+
+/* шапка профиля */
+const hero=el('div','','mxHero'),ava=el('div','mx-ava'),line=el('div','mx-line'),sub=el('div','mx-line');
+const title=el('button','mx-title'),pen=el('button','mx-ico','','✎'),plus=el('button','mx-ico','','+'),links=el('button','','mxLinks','🔗 Ссылки');
+pen.setAttribute('aria-label','Редактировать профиль');plus.setAttribute('aria-label','Добавить теорию');
+pen.onclick=()=>window.openProfileEditor();plus.onclick=()=>window.openSubmit();
+ava.append($('profileAvatar'));line.append($('profileName'),title,pen);
+if($('profileUname'))sub.append($('profileUname'));sub.append($('profileBio'));
+const stats=document.querySelector('.profile-stats');stats.children[0].after(plus);
+hero.append(ava,line,sub,stats,links);$('profileCover').after(hero);
+
+function paint(){
+ const n=reads(),t=T.filter(x=>n>=x[0]).pop();
+ title.textContent=t?t[1]:'без титула';title.style.setProperty('--f',t?t[2]:'#777');
+ const f=F.find(x=>x[0]===get('mx_frame',0)&&n>=x[0]);
+ if(f){ava.dataset.f=1;ava.style.setProperty('--f',f[2])}else delete ava.dataset.f;
+}
+title.onclick=()=>{const n=reads();sheet('<h2>Титулы</h2><p>Прочитано разных теорий: <b>'+n+'</b>. Открывай новые теории, чтобы получить титул и рамку.</p>'+T.map(x=>`<div class="mx-row"><span class="mx-title" style="--f:${x[2]}">${x[1]}</span> ${n>=x[0]?'✓ получен':Math.min(n,x[0])+' / '+x[0]}</div>`).join('')+'<p>Рамки (выбираются в ✎): '+F.map(x=>x[1]+' — '+x[0]).join(', ')+'.</p>')};
+links.onclick=()=>{sheet('<h2>Ссылки</h2><div id="mxL"></div>');const L=typeof LINKS!=='undefined'?LINKS:[];
+ if(!L.length)$('mxL').textContent='Ссылок пока нет. Добавь их через ✎.';
+ L.forEach(l=>{const a=el('a','mx-row','',l.n);a.href=/^https?:/i.test(l.u)?l.u:'#';a.target='_blank';a.rel='noopener';$('mxL').append(a)})};
+
+/* гифты летают вокруг аватарки */
+(function fly(t){const r=$('giftCoverRow');if(r){if(r.parentNode!==hero)hero.append(r);const k=[...r.children],still=matchMedia('(prefers-reduced-motion:reduce)').matches;k.forEach((g,i)=>{const a=(still?0:t/1800)+i*6.283/k.length;g.style.left=`calc(50% + ${Math.cos(a)*80}px)`;g.style.top=58+Math.sin(a)*50+'px';g.style.zIndex=2})}requestAnimationFrame(fly)})(0);
+
+/* все подарки */
+const gp=$('profileGiftsPanel');
+if(gp){const b=el('button','btn secondary mx-glass','','Все подарки');gp.append(b);
+ const all=()=>{sheet('<h2>Все подарки</h2>'+$('profileGifts').innerHTML);$('modalContent').querySelectorAll('.gift-pin-btn').forEach(x=>x.addEventListener('click',()=>setTimeout(all)))};b.onclick=all}
+
+/* аккаунт и рамки в редакторе */
+const acc=$('claudeLoginBox');
+const hide=()=>acc&&acc.classList.toggle('mx-hide',!!(typeof SOC!=='undefined'&&SOC.on));
+if(acc)new MutationObserver(hide).observe(acc,{childList:true});hide();
+const edit=window.openProfileEditor;
+window.openProfileEditor=function(){edit.apply(this,arguments);const m=$('modalContent'),n=reads();
+ const d=el('div','');d.innerHTML='<p class="meta">РАМКА АВАТАРКИ</p><div class="mx-fr">'+[[0,'без рамки','#777']].concat(F).map(x=>`<button type="button" data-v="${x[0]}" style="--f:${x[2]}" class="${get('mx_frame',0)===x[0]?'on':''}" ${n<x[0]?'disabled':''}>${x[1]}${n<x[0]?' 🔒'+x[0]:''}</button>`).join('')+'</div>';
+ m.append(d);d.querySelectorAll('button').forEach(b=>b.onclick=()=>{put('mx_frame',+b.dataset.v);d.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));paint()});
+ if(acc&&SOC.on){const a=el('div','mx-row');a.innerHTML=acc.innerHTML;m.append(a)}};
+
+/* редкие теории: отдельный список, не попадает в поиск и закрепление */
+const R=`Час, которого не было|Говорят, в одном архивном журнале за ночь пропущен ровно час.
+Маяк без острова|Моряки описывают свет там, где на картах только вода.
+Тринадцатый этаж|Почему лифт помнит этаж, которого нет на кнопках?
+Радио из пустого дома|Станция вещает по ночам, а передатчик давно отключён.
+Двойная Луна летописца|Переписчик нарисовал два ночных светила и не объяснил зачем.
+Город под озером|Колокольный звон слышат над водой в безветрие.
+Библиотека без каталога|Книги в ней будто сами меняют полки.
+Поезд вне расписания|Пассажиры помнят рейс, которого нет в журналах.
+Карта с лишней рекой|Река отмечена на всех копиях, но её никто не нашёл.
+Шифр часовщика|Стрелки на витрине складываются в повторяющийся код.
+Сад, цветущий в полночь|Растения словно живут по чужому часовому поясу.
+Фотограф-невидимка|Один и тот же ракурс в снимках разных десятилетий.
+Колодец эха|Эхо возвращается на слово длиннее.
+Письмо из завтра|Штемпель на конверте опережает календарь.
+Созвездие-ключ|Если соединить точки иначе, получается замок.
+Шахматы смотрителя|Партия продолжается, хотя в башне никого.
+Тень без предмета|На старой площади есть тень, у которой нет источника.
+Нулевой километр|Где начинается дорога, которая никуда не ведёт?
+Спящий спутник|Молчал годами и будто ответил на чужой сигнал.
+Дом с лишним окном|Снаружи окон на одно больше, чем изнутри.
+Забытый алфавит|Семь знаков встречаются только на дверных ручках.
+Ледяные часы|Слои льда складываются в подозрительно ровный ритм.
+Театр одного зрителя|Кресло номер один всегда продано.
+Компас сновидца|Стрелка указывает на место из чужих снов.
+Архивариус Х|Подписи одного человека разделяют двести лет.
+Немой остров|На нём будто не слышно собственных шагов.
+Зеркальная улица|Её название читается одинаково с обеих сторон реки.
+Последний телеграф|Линию сняли, а аппарат всё ещё стучит.
+Семя из камня|Находка, похожая на то, что ждёт своего времени.
+Тридцатая дверь|Открывается только тем, кто прошёл двадцать девять.`.split('\n').map(x=>x.split('|'));
+const day=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+let D=get('mx_daily',{last:'',streak:0,got:0});
+function visit(){const now=new Date(),y=new Date(now);y.setDate(y.getDate()-1);const k=day(now);if(D.last===k)return;
+ D.streak=D.last===day(y)?D.streak+1:1;D.last=k;if(D.streak>=3&&D.got<30){D.got++;toast('ПОЛУЧЕНА РЕДКАЯ ТЕОРИЯ '+D.got+'/30')}put('mx_daily',D)}
+visit();document.addEventListener('visibilitychange',()=>{if(!document.hidden)visit()});
+const daily=()=>{$('mxDaily').innerHTML=`<p>Серия: <b>${D.streak}</b> дн. Редкие теории (валюта): <b>${D.got}/30</b>.</p><p>Первая — на 3-й день подряд, дальше по одной каждый день. Пропуск сбрасывает серию.</p>`+R.slice(0,D.got).map((x,i)=>`<div class="mx-row"><small>ЛЕГЕНДА · РЕДКОСТЬ ${i+1}/30</small><br><b>${x[0]}</b><br>${x[1]}</div>`).join('')};
+const tab=window.masonMissionTab;
+window.masonMissionTab=name=>{const d=name==='daily';tab(d?'none':name);$('mxDaily').style.display=d?'':'none';$('mxTab').classList.toggle('active',d);if(d)daily()};
+new MutationObserver(()=>{const a=$('missionTabTasks');if(!a||$('mxTab'))return;a.textContent='ЗАДАНИЯ НА ПОДАРКИ';
+ const b=el('button','','mxTab','ЗАДАНИЯ ДНЯ');b.onclick=()=>masonMissionTab('daily');a.after(b);
+ const d=el('div','','mxDaily');d.style.display='none';$('modalContent').append(d)}).observe($('modalContent'),{childList:true});
+
+paint();setInterval(paint,1000);
+});
+</script>
 </body>
 </html> 
