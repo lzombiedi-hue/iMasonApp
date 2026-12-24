@@ -160,7 +160,7 @@ body.light .nx-hero{background:linear-gradient(150deg,rgba(120,190,20,.2),#fff 6
 <section class="section wrap tab-panel" data-panel="home" id="theories">
 <div class="section-head"><div><div class="kicker">01 / THE DATABASE</div><h2>ОТКРЫТЫЕ ДЕЛА<span class="acid">.</span></h2></div><div class="section-note">SELECT A FILE TO INVESTIGATE ↘</div></div>
 <div class="stats"><div class="stat"><strong id="totalCount">015</strong><small>ARCHIVED FILES</small></div><div class="stat"><strong>07</strong><small>SUBJECT CATEGORIES</small></div><div class="stat"><strong>∞</strong><small>UNANSWERED QUESTIONS</small></div></div>
-<div class="toolbar" style="margin-top:25px"><div class="search"><input id="searchInput" placeholder="ПОИСК ПО АРХИВУ..." autocomplete="off"></div><button class="filter active" data-cat="ALL">ALL FILES</button><button class="filter" data-cat="SPACE">SPACE</button><button class="filter" data-cat="HISTORY">HISTORY</button><button class="filter" data-cat="TECH">TECH</button><button class="filter" data-cat="PARANORMAL">PARANORMAL</button><button class="filter" data-cat="SOCIETY">SOCIETY</button><button class="filter" data-cat="MYSTERY">MYSTERY</button><button class="filter" data-cat="SAVED">★ SAVED</button></div>
+<div class="toolbar" style="margin-top:25px"><div class="search"><input id="searchInput" enterkeyhint="search" placeholder="ПОИСК ПО АРХИВУ..." autocomplete="off"></div><button class="filter active" data-cat="ALL">ALL FILES</button><button class="filter" data-cat="SPACE">SPACE</button><button class="filter" data-cat="HISTORY">HISTORY</button><button class="filter" data-cat="TECH">TECH</button><button class="filter" data-cat="PARANORMAL">PARANORMAL</button><button class="filter" data-cat="SOCIETY">SOCIETY</button><button class="filter" data-cat="MYSTERY">MYSTERY</button><button class="filter" data-cat="SAVED">★ SAVED</button></div>
 <div class="grid" id="theoryGrid"></div><div id="aiFeed" class="ai-feed"></div><div id="aiSentinel" style="height:1px"></div>
 </section>
 <section class="section wrap tab-panel" data-panel="home" id="classified">
@@ -417,6 +417,7 @@ applyMasonLanguage();
 const AI_URL='https://text.pollinations.ai/';
 const AI_CATS=['SPACE','HISTORY','TECH','PARANORMAL','SOCIETY','MYSTERY'];
 const AI_TOPICS=['масоны','НЛО','высадка на Луну','Атлантида','тайные общества','Нибиру','древние цивилизации','HAARP','секретные базы','Титаник','Нострадамус','пирамиды','Филадельфийский эксперимент','Лох-Несс','Бермудский треугольник','Эффект Манделы'];
+aiItems=aiItems.filter(t=>!(String(t.id).startsWith('live_')&&String(t.body).includes('Открой энциклопедическую')));
 let aiBusy=false,aiTimer=null,aiChain=0,aiOk=!(window.claude&&claude.use);
 (function(){const keep=new Set([...saved,...(typeof pinnedIds!=='undefined'?pinnedIds:[])]);const fresh=aiItems.filter(t=>!keep.has(t.id)).slice(-150);aiItems=aiItems.filter(t=>keep.has(t.id)||fresh.includes(t))})();
 function aiSave(){try{localStorage.setItem('conspiracy_ai',JSON.stringify(aiItems))}catch(e){const keep=new Set([...saved,...(typeof pinnedIds!=='undefined'?pinnedIds:[])]);aiItems=aiItems.filter(t=>keep.has(t.id)).concat(aiItems.filter(t=>!keep.has(t.id)).slice(-40));try{localStorage.setItem('conspiracy_ai',JSON.stringify(aiItems))}catch(e2){}}}
@@ -447,9 +448,16 @@ async function aiRun(prompt){
   if(!r.ok)throw new Error('Gemini '+r.status+': '+(await r.text()).slice(0,140));
   const o=await r.json();t=o.candidates[0].content.parts.map(p=>p.text||'').join('');
  }else{
-  r=await fetch(AI_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'openai',messages:[{role:'user',content:prompt}]})});
-  if(!r.ok)throw new Error('Бесплатный сервис ответил '+r.status+'. Добавь свой ключ ниже.');
-  t=await r.text();
+  const short=prompt.slice(0,1800)+'\nВерни ТОЛЬКО JSON-массив из 4 объектов с полями title, cat, desc, body, status, level.';
+  try{
+   r=await fetch(AI_URL+'openai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'openai-fast',messages:[{role:'user',content:short}]})});
+   if(!r.ok)throw new Error('HTTP '+r.status);
+   return aiParse((await r.json()).choices[0].message.content);
+  }catch(e){
+   r=await fetch(AI_URL+encodeURIComponent(short)+'?model=openai-fast');
+   if(!r.ok)throw new Error('Бесплатный ИИ отклонил запрос ('+r.status+'). Подожди минуту или вставь ключ Gemini.');
+   t=await r.text();
+  }
  }
  return aiParse(t);
 }
@@ -460,9 +468,11 @@ async function aiLoad(manual){
  if(manual)aiOk=true;
  if(!aiOk){const bx=document.getElementById('aiFeed');if(!bx.querySelector('button')){bx.textContent='';const bb=document.createElement('button');bb.className='btn';bb.textContent='ЗАПУСТИТЬ ИИ-ПОИСК ↗';bb.onclick=()=>{bx.textContent='';aiLoad(true)};bx.append(bb)}return}
  aiBusy=true;const box=document.getElementById('aiFeed');box.textContent='⟳ ГЕНЕРИРУЮ НОВЫЕ ФАЙЛЫ...';box.classList.add('busy');
- let ok=false;
+ let ok=false,wiki=[];
  try{
-  const raw=await Promise.race([aiRun(aiPrompt(q)),new Promise((_,rj)=>setTimeout(()=>rj(new Error('Время ожидания вышло (90 с). Проверь интернет или разрешение на ИИ.')),90000))]);
+  if(q&&window.masonWiki){wiki=await window.masonWiki(q).catch(()=>[]);if(wiki.length){window.masonWikiAdd(wiki,q);box.textContent='СТАТЬИ НАЙДЕНЫ · ИИ ДОПОЛНЯЕТ…'}}
+  const ctx=wiki.length?`\nСправка из Википедии (опирайся на неё, нерелевантное и однофамильцев отбрось):\n${wiki.map(w=>w.title+': '+w.desc).join('\n')}`:'';
+  const raw=await Promise.race([aiRun(aiPrompt(q)+ctx),new Promise((_,rj)=>setTimeout(()=>rj(new Error('Время ожидания вышло (90 с). Проверь интернет или разрешение на ИИ.')),90000))]);
   const list=Array.isArray(raw)?raw:(raw&&raw.theories)||[];
   const have=new Set(all().map(t=>t.title.toLowerCase()));
   list.forEach(x=>{
@@ -473,6 +483,7 @@ async function aiLoad(manual){
   aiSave();render();ok=true;box.textContent='';
  }catch(e){
   box.classList.remove('busy');box.textContent='';
+  if(wiki.length){const w=document.createElement('div');w.textContent='ИИ НЕ ОТВЕТИЛ — СТАТЬИ ИЗ ВИКИПЕДИИ ПОКАЗАНЫ ВЫШЕ';box.append(w)}
   const h=document.createElement('div');h.textContent=e&&e.code==='rate_limited'?'СЛИШКОМ МНОГО ЗАПРОСОВ, ПОДОЖДИ НЕМНОГО':'НЕ УДАЛОСЬ ЗАГРУЗИТЬ НОВЫЕ ФАЙЛЫ';
   const d=document.createElement('div');d.style.cssText='color:var(--muted);font-size:10px;margin-top:8px;word-break:break-word;text-transform:none';d.textContent=(e&&e.message)||'Нет соединения с ИИ-сервисом';
   const b=document.createElement('button');b.className='btn secondary';b.textContent='ПОВТОРИТЬ ↗';b.onclick=()=>{box.textContent='';aiLoad(true)};
@@ -480,13 +491,13 @@ async function aiLoad(manual){
   const kb=document.createElement('button');kb.className='btn';kb.textContent='СОХРАНИТЬ КЛЮЧ И ПОВТОРИТЬ';kb.onclick=()=>{try{localStorage.setItem('conspiracy_ai_key',k.value.trim())}catch(x){}box.textContent='';aiLoad(true)};
   box.append(h,d,b,document.createElement('br'),k,document.createElement('br'),kb);
  }finally{aiBusy=false;box.classList.remove('busy')}
- if(ok&&++aiChain<2)setTimeout(aiCheck,300);
+ 
 }
 function aiCheck(){if(!document.getElementById('searchInput').value.trim())return;const s=document.getElementById('aiSentinel');if(!s||s.offsetParent===null||aiBusy)return;if(s.getBoundingClientRect().top<innerHeight+300)aiLoad()}
-new IntersectionObserver(es=>{if(es[0].isIntersecting&&document.getElementById('searchInput').value.trim()){aiChain=0;aiLoad()}},{rootMargin:'400px'}).observe(document.getElementById('aiSentinel'));
-document.getElementById('searchInput').addEventListener('input',()=>{clearTimeout(aiTimer);aiTimer=setTimeout(aiCheck,900)});
+new IntersectionObserver(es=>{},{rootMargin:'400px'}).observe(document.getElementById('aiSentinel'));
+document.getElementById('searchInput').addEventListener('input',()=>{clearTimeout(aiTimer);aiTimer=setTimeout(async()=>{const q=document.getElementById('searchInput').value.toLowerCase().trim();if(q.length<2||aiBusy||!window.masonWiki)return;const h=await window.masonWiki(q).catch(()=>[]);window.masonWikiAdd(h,q);const x=document.getElementById('aiFeed');x.textContent='';const b=document.createElement('button');b.className='btn';b.textContent='СПРОСИТЬ ИИ ↗';b.onclick=()=>aiLoad(true);x.append(b)},900)});
 document.getElementById('searchInput').addEventListener('keydown',e=>{if(e.key==='Enter'){clearTimeout(aiTimer);aiLoad(true)}});
-document.querySelectorAll('.filter').forEach(b=>b.addEventListener('click',()=>setTimeout(aiCheck,300)));
+
 render();
 /* ===== конец добавленного ===== */
 
@@ -822,7 +833,9 @@ unameShow();
  function mergeCard(item){
    if(!item||!item.title)return false;
    const title=clean(item.title), key=title.toLowerCase();
-   if(!title||liveSeen.has(key))return false;
+   const old=all().find(t=>t.title.toLowerCase()===key);
+   if(old){old.aiq=($('searchInput')?.value||'').toLowerCase().trim();return false}
+   if(!title)return false;
    liveSeen.add(key);
    const id='live_'+btoa(unescape(encodeURIComponent(title))).replace(/[^a-z0-9]/gi,'').slice(0,22);
    const obj={id,cat:item.cat||'MYSTERY',title,level:'REFERENCE LEAD',date:'LIVE ARCHIVE',desc:clean(item.desc||'Материал для дальнейшего изучения. Открой источник и проверь контекст.'),body:clean(item.body||item.desc||'Это найденная справочная тема. Само появление материала в архиве не подтверждает теории заговора. Изучи первоисточники, даты и независимые проверки.'),status:'Справочный материал. Наличие публикации не доказывает конспирологическое утверждение.',source:item.source||item.url||'Wikipedia / search reference',url:item.url||''};
@@ -830,12 +843,15 @@ unameShow();
    return true;
  }
  async function wikiSearch(q,page){
-   const url='https://ru.wikipedia.org/w/api.php?action=query&list=search&srsearch='+encodeURIComponent(q)+'&srlimit=10&sroffset='+((page-1)*10)+'&format=json&origin=*';
-   const r=await fetch(url,{headers:{'Accept':'application/json'},cache:'no-store'});
+   const url='https://ru.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch='+encodeURIComponent(q)+'&gsrlimit=15&gsroffset='+((page-1)*15)+'&prop=extracts&exintro=1&explaintext=1&exlimit=max&format=json&origin=*';
+   const r=await fetch(url,{cache:'no-store'});
    if(!r.ok)throw new Error('Справочный поиск: HTTP '+r.status);
-   const j=await r.json(); const hits=j?.query?.search||[];
-   return hits.map(x=>({title:x.title,desc:clean(x.snippet),body:clean(x.snippet)+' Открой энциклопедическую статью и используй её список источников для дальнейшей проверки.',url:'https://ru.wikipedia.org/wiki/'+encodeURIComponent(x.title.replace(/ /g,'_')),source:'Wikipedia — справочная статья',cat:/космос|луна|марс|нло|планет|звезд/i.test(x.title)?'SPACE':/истор|войн|древн|археолог/i.test(x.title)?'HISTORY':'MYSTERY'}));
+   const j=await r.json(); const hits=Object.values(j?.query?.pages||{}).sort((a,b)=>a.index-b.index);
+   const person=!/\s/.test(q.trim());
+   return hits.filter(x=>x.extract&&!(person&&/^[^,()]+, [^,]+$/.test(x.title))&&!/футболист|хоккеист|баскетболист|волейболист/i.test(x.extract.slice(0,300))).slice(0,8).map(x=>({title:x.title,desc:clean(x.extract).slice(0,220),body:clean(x.extract).slice(0,900),url:'https://ru.wikipedia.org/wiki/'+encodeURIComponent(x.title.replace(/ /g,'_')),source:'Wikipedia — справочная статья',cat:/космос|луна|марс|нло|планет|звезд/i.test(x.title)?'SPACE':/истор|войн|древн|археолог/i.test(x.title)?'HISTORY':'MYSTERY'}));
  }
+ window.masonWiki=q=>Promise.race([wikiSearch(q,1),wait(12000)]);
+ window.masonWikiAdd=(hits,q)=>{let n=0;hits.forEach(x=>{if(mergeCard(x)){aiItems[aiItems.length-1].aiq=q;n++}});aiSave();render();return n};
  async function liveTheorySearch(q,page){
    if(liveBusy)return; liveBusy=true;
    const box=$('wikiFeed'); if(box){box.textContent='⟳ ИЩУ МАТЕРИАЛЫ ПО ТЕМЕ…';box.classList.add('busy')}
@@ -862,7 +878,7 @@ unameShow();
    const s=$('aiSentinel'); if(!s||liveBusy||!liveMore)return;
    if(s.getBoundingClientRect().top>innerHeight+500)return;
    const q=$('searchInput')?.value.trim()||'';
-   if(q){livePage++; await liveTheorySearch(q,livePage);return}
+   if(q)return;
    // Без поискового запроса показываем дополнительные темы из уже существующего архива.
    const arr=(typeof all==='function'?all():[]);
    const pool=arr.filter(x=>!liveSeen.has(String(x.title||'').toLowerCase()));
@@ -875,8 +891,6 @@ unameShow();
  }
  // Реальный поиск по любому введённому слову без пользовательского API-ключа.
  if($('searchInput')){
-   $('searchInput').addEventListener('input',resetLiveSearch);
-   $('searchInput').addEventListener('keydown',e=>{if(e.key==='Enter'){liveQuery='';resetLiveSearch()}});
  }
  if($('aiSentinel')) new IntersectionObserver(es=>{if(es.some(x=>x.isIntersecting))loadMoreLive()},{rootMargin:'500px'}).observe($('aiSentinel'));
  // Google News RSS: пробуем несколько публичных конвертеров, API-ключ не требуется.
@@ -1188,10 +1202,11 @@ const hero=el('div','','mxHero'),ava=el('div','mx-ava'),line=el('div','mx-line')
 const title=el('button','mx-title'),pen=el('button','mx-ico','','✎'),plus=el('button','mx-ico','','+'),links=el('button','','mxLinks','🔗 Ссылки');
 pen.setAttribute('aria-label','Редактировать профиль');plus.setAttribute('aria-label','Добавить теорию');
 pen.onclick=()=>window.openProfileEditor();plus.onclick=()=>window.openSubmit();
-ava.append($('profileAvatar'));line.append($('profileName'),title,pen);
+ava.append($('profileAvatar'));line.append($('profileName'),pen);
+const titleRow=el('div','mx-line mx-title-row');titleRow.append(title);
 if($('profileUname'))sub.append($('profileUname'));sub.append($('profileBio'));
 const stats=document.querySelector('.profile-stats');stats.children[0].after(plus);
-hero.append(ava,line,sub,stats,links);$('profileCover').after(hero);
+hero.append(ava,line,titleRow,sub,stats,links);$('profileCover').after(hero);
 
 function paint(){
  const n=reads(),t=T.filter(x=>n>=x[0]).pop();
@@ -1268,5 +1283,6 @@ new MutationObserver(()=>{const a=$('missionTabTasks');if(!a||$('mxTab'))return;
 paint();setInterval(paint,1000);
 });
 </script>
+<style>#mxHero .mx-title-row{margin:2px 0 6px}</style>
 </body>
 </html> 
