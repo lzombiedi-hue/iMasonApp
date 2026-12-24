@@ -1284,5 +1284,85 @@ paint();setInterval(paint,1000);
 });
 </script>
 <style>#mxHero .mx-title-row{margin:2px 0 6px}</style>
+<!-- рекомендации дня -->
+<script>
+(function(){
+const KEY='mason_daily_rec',STEP=30;
+const Q=['теория заговора','НЛО наблюдения','неразгаданные тайны','аномальное явление','загадки истории','криптозоология','таинственное исчезновение','псевдонаучная гипотеза','загадки космоса','секретный проект спецслужб','палеоконтакт','мистическая легенда'];
+const grid=document.getElementById('theoryGrid'),input=document.getElementById('searchInput');
+if(!grid||!input)return;
+const btn=document.createElement('button');
+btn.className='btn secondary';btn.style.marginTop='12px';btn.hidden=true;
+grid.after(btn);
+let store={day:0,items:[],seen:[]},count=STEP,busy=false,failed=false;
+try{store={...store,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
+const dayNow=()=>{const d=new Date();return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)};
+const isHome=()=>activeCat==='ALL'&&!input.value.trim();
+function localDay(){
+  let seed=dayNow()%2147483646+1;
+  const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  for(let i=0;i<5;i++)rnd();
+  const l=theories.slice();
+  for(let i=l.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[l[i],l[j]]=[l[j],l[i]]}
+  return l;
+}
+const card=t=>`<article class="card" onclick="openTheory('${esc(t.id)}')"><div class="card-top"><span class="tag">${esc(t.cat)}</span><button class="fav ${saved.includes(t.id)?'saved':''}" onclick="event.stopPropagation();toggleFav('${esc(t.id)}')" aria-label="В избранное">${saved.includes(t.id)?'★':'☆'}</button></div><h3>${esc(t.title)}</h3><p>${esc(t.desc)}</p><div class="card-bottom"><span>${esc(t.date)}</span><span class="arrow">↗</span></div></article>`;
+function register(){
+  const have=new Set(all().map(t=>t.id));
+  store.items.forEach(t=>{if(!have.has(t.id))aiItems.push(t)});
+}
+function paint(){
+  if(!isHome()){btn.hidden=true;return}
+  const list=store.items.length?store.items:localDay();
+  grid.innerHTML=list.slice(0,count).map(card).join('');
+  btn.hidden=count>=list.length&&!failed;
+  btn.textContent=failed?'ЗАГРУЗИТЬ ИЗ ИНТЕРНЕТА':'ПОКАЗАТЬ ЕЩЁ';
+}
+const baseRender=render;
+render=function(){baseRender.apply(this,arguments);paint()};
+async function search(q,offset){
+  const c=new AbortController(),timer=setTimeout(()=>c.abort(),15000);
+  try{
+    const r=await fetch('https://ru.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=20&gsroffset='+offset+'&gsrsearch='+encodeURIComponent(q)+'&prop=extracts&exintro=1&explaintext=1&exlimit=max',{signal:c.signal});
+    if(!r.ok)throw new Error(r.status);
+    const j=await r.json();
+    return Object.values(j.query?.pages||{});
+  }finally{clearTimeout(timer)}
+}
+async function load(){
+  const day=dayNow();
+  if(busy||(store.day===day&&store.items.length))return;
+  busy=true;
+  const offset=(Math.floor(day/2)%5)*20;
+  const res=await Promise.allSettled(Array.from({length:6},(_,i)=>search(Q[(day*6+i)%Q.length],offset)));
+  const found=new Map();
+  res.forEach(r=>{if(r.status==='fulfilled')r.value.forEach(p=>{
+    const text=String(p.extract||'').replace(/\s+/g,' ').trim();
+    if(text.length<120||/^Список|значения\)/.test(p.title)||/^[^,()]+, [^,]+$/.test(p.title))return;
+    found.set(p.pageid,{id:'rec_'+p.pageid,cat:/косм|луна|марс|нло|планет|звезд/i.test(p.title)?'SPACE':/истор|войн|древн|археолог/i.test(p.title)?'HISTORY':'MYSTERY',title:p.title,level:'REFERENCE LEAD',date:'WIKIPEDIA',desc:text.slice(0,220),body:text.slice(0,900),status:'Справочный материал. Наличие статьи не доказывает теорию.',source:'https://ru.wikipedia.org/?curid='+p.pageid});
+  })});
+  const list=[...found.values()];
+  for(let i=list.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[list[i],list[j]]=[list[j],list[i]]}
+  const seen=new Set(store.seen);
+  const fresh=list.filter(t=>!seen.has(t.id)),old=list.filter(t=>seen.has(t.id));
+  const items=fresh.concat(old.slice(0,Math.max(0,STEP-fresh.length))).slice(0,90);
+  busy=false;
+  if(items.length){
+    store={day,items,seen:store.seen.concat(items.map(t=>t.id)).slice(-1500)};
+    count=STEP;
+    failed=false;register();
+    try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}
+  }else failed=true;
+  render();
+}
+btn.addEventListener('click',()=>{if(failed&&count>=(store.items.length||theories.length))load();else{count+=STEP;paint();if(failed)load()}});
+input.addEventListener('input',paint);
+document.querySelectorAll('.filter').forEach(b=>b.addEventListener('click',paint));
+aiItems=aiItems.filter(t=>!String(t.id).startsWith('rec_')||saved.includes(t.id)||(typeof pinnedIds!=='undefined'&&pinnedIds.includes(t.id)));
+register();render();load();
+setInterval(()=>{if(!failed)load()},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+})();
+</script>
 </body>
 </html> 
