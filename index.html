@@ -555,7 +555,7 @@ function socAuthBox(){
   const p=SOC.prof[SOC.uid]||{};
   x.innerHTML=`<div class="kicker">SUPABASE ACCOUNT / ONLINE</div><h3 style="margin:8px 0">АККАУНТ ПОДКЛЮЧЁН</h3><p class="news-desc">Вход выполнен. Твой email не показывается другим пользователям.</p><div class="news-meta">${esc(p.username?'@'+p.username:'ЮЗЕРНЕЙМ НЕ ЗАДАН')}</div><button class="btn secondary" onclick="socSignOut()">ВЫЙТИ ИЗ АККАУНТА</button>`;
  }else{
-  x.innerHTML=`<div class="kicker">ACCOUNT CONNECTION / SUPABASE</div><h3 style="margin:8px 0">ВОЙТИ ИЛИ СОЗДАТЬ АККАУНТ</h3><p class="news-desc">Один аккаунт MasonApp для лайков, комментариев и друзей на разных устройствах.</p><div class="form"><input id="socEmail" type="email" autocomplete="email" placeholder="EMAIL"><input id="socPassword" type="password" autocomplete="current-password" minlength="8" placeholder="ПАРОЛЬ (МИНИМУМ 8 СИМВОЛОВ)"><div class="profile-form-grid"><button class="btn" onclick="socSignIn()">ВОЙТИ ↗</button><button class="btn secondary" onclick="socSignUp()">СОЗДАТЬ АККАУНТ</button></div><div class="news-desc" id="socAuthStatus" aria-live="polite"></div></div>`;
+  x.innerHTML=`<div class="kicker">ACCOUNT CONNECTION / SUPABASE</div><h3 style="margin:8px 0">ВОЙТИ ИЛИ СОЗДАТЬ АККАУНТ</h3><p class="news-desc">Один аккаунт MasonApp для лайков, комментариев и друзей на разных устройствах.</p><div class="form"><input id="socEmail" type="email" autocomplete="email" placeholder="EMAIL"><input id="socPassword" type="password" autocomplete="current-password" minlength="8" placeholder="ПАРОЛЬ (МИНИМУМ 8 СИМВОЛОВ)"><div class="profile-form-grid"><button class="btn" onclick="socSignIn()">ВОЙТИ ↗</button><button class="btn secondary" onclick="socSignUp()">СОЗДАТЬ АККАУНТ</button></div><input id="socCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="КОД ИЗ ПИСЬМА"><div class="profile-form-grid"><button class="btn" type="button" onclick="socVerify()">ПОДТВЕРДИТЬ КОД</button><button class="btn secondary" type="button" onclick="socResend()">ОТПРАВИТЬ ЕЩЁ РАЗ</button></div><div class="news-desc" id="socAuthStatus" aria-live="polite"></div></div>`;
  }
 }
 function socLoginBox(){socAuthBox()}
@@ -596,10 +596,29 @@ async function socSignUp(){
  const email=document.getElementById('socEmail')?.value.trim(),password=document.getElementById('socPassword')?.value;
  if(!email||!password||password.length<8){socStatus('ВВЕДИ EMAIL И ПАРОЛЬ НЕ КОРОЧЕ 8 СИМВОЛОВ');return}
  socStatus('СОЗДАЮ АККАУНТ…');
- const {data,error}=await sb.auth.signUp({email,password});
- if(error){socStatus('ОШИБКА: '+error.message);return}
+ const {data,error}=await sb.auth.signUp({email,password,options:socMailOptions()});
+ if(error){socStatus(socMailError(error));return}
+ if(!data.session&&data.user&&data.user.identities&&!data.user.identities.length){socStatus('ЭТОТ EMAIL УЖЕ ЗАРЕГИСТРИРОВАН. НАЖМИ «ВОЙТИ».');return}
  if(data.session){await socLoad();toast('АККАУНТ СОЗДАН')}
- else socStatus('ПРОВЕРЬ ПОЧТУ И ПОДТВЕРДИ РЕГИСТРАЦИЮ, ЗАТЕМ ВОЙДИ.');
+ else socStatus('ПИСЬМО ОТПРАВЛЕНО (ПРОВЕРЬ И «СПАМ»). ВВЕДИ КОД ИЛИ ПЕРЕЙДИ ПО ССЫЛКЕ, ЗАТЕМ ВОЙДИ.');
+}
+function socMailOptions(){return /^https?:$/.test(location.protocol)?{emailRedirectTo:location.origin+location.pathname}:{}}
+function socMailError(e){const m=String(e.message||'');
+ if(/not authorized|error sending/i.test(m))return 'ПИСЬМО НЕ ОТПРАВЛЕНО: В SUPABASE НЕ НАСТРОЕНА ПОЧТА (SMTP).';
+ if(/rate limit|security purposes/i.test(m))return 'СЛИШКОМ МНОГО ПИСЕМ. ПОДОЖДИ И ПОПРОБУЙ СНОВА.';
+ return 'ОШИБКА: '+m}
+async function socVerify(){
+ const email=document.getElementById('socEmail')?.value.trim(),token=(document.getElementById('socCode')?.value||'').replace(/\s/g,'');
+ if(!email||!token){socStatus('ВВЕДИ EMAIL И КОД ИЗ ПИСЬМА');return}
+ socStatus('ПРОВЕРЯЮ КОД…');const {error}=await sb.auth.verifyOtp({email,token,type:'email'});
+ if(error){socStatus('КОД НЕВЕРНЫЙ ИЛИ УСТАРЕЛ: '+error.message);return}
+ await socLoad();toast('АККАУНТ ПОДКЛЮЧЁН');
+}
+async function socResend(){
+ const email=document.getElementById('socEmail')?.value.trim();
+ if(!email){socStatus('ВВЕДИ EMAIL');return}
+ const {error}=await sb.auth.resend({type:'signup',email,options:socMailOptions()});
+ socStatus(error?socMailError(error):'ЗАПРОС ОТПРАВЛЕН. ПРОВЕРЬ ПОЧТУ И «СПАМ».');
 }
 async function socSignIn(){
  const email=document.getElementById('socEmail')?.value.trim(),password=document.getElementById('socPassword')?.value;
@@ -614,7 +633,7 @@ async function socLoad(){
  SOC.uid=user.id;SOC.on=true;
  await socRefreshData();
  const nick=cut((typeof profileData!=='undefined'&&profileData.nickname)||'Без ника',30);
- if(!SOC.prof[SOC.uid]){const {error}=await sb.from('profiles').upsert({id:SOC.uid,nick,username:null},{onConflict:'id'});if(error)console.warn('MasonApp profile:',error.message)}
+ if(!SOC.prof[SOC.uid]){const {error}=await sb.from('profiles').upsert({id:SOC.uid,nick},{onConflict:'id',ignoreDuplicates:true});if(error)console.warn('MasonApp profile:',error.message)}
  SOC.myun=SOC.prof[SOC.uid]?.username||'';
  socRender();socCompute();
 }
@@ -628,8 +647,9 @@ async function socRefreshData(){
   sb.from('theory_likes').select('user_id,theory_key'),
   sb.from('comment_likes').select('user_id,comment_id')
  ]);
- const err=results.find(r=>r.error);if(err){console.error('Supabase load:',err.error);return}
- const [profiles,requests,theories,comments,tl,cl]=results.map(r=>r.data||[]);
+ results.forEach(r=>{if(r.error)console.error('Supabase load:',r.error)});if(results[0].error)return;
+ const old=[[],SOC.requests,Object.entries(SOC.th).map(([u,t])=>({user_id:u,enabled:t.on,items:t.items})),SOC.com,SOC.tl,SOC.cl];
+ const [profiles,requests,theories,comments,tl,cl]=results.map((r,i)=>r.error?old[i]:r.data||[]);
  SOC.prof={};profiles.forEach(p=>SOC.prof[p.id]={nick:cut(p.nick,30),username:p.username||''});
  SOC.requests=requests;const accepted=requests.filter(r=>r.status==='accepted'&&(r.sender_id===SOC.uid||r.receiver_id===SOC.uid));SOC.out[SOC.uid]=Object.fromEntries(accepted.map(r=>[r.sender_id===SOC.uid?r.receiver_id:r.sender_id,true]));SOC.th={};theories.forEach(t=>SOC.th[t.user_id]={on:t.enabled,items:Array.isArray(t.items)?t.items:[]});
  SOC.com=comments;SOC.tl=tl;SOC.cl=cl;
@@ -639,7 +659,7 @@ async function socRefreshData(){
 async function socPushProfile(){
  if(!SOC.on)return;
  const nick=cut((typeof profileData!=='undefined'&&profileData.nickname)||'Без ника',30);
- const {error}=await sb.from('profiles').upsert({id:SOC.uid,nick,username:SOC.myun||null},{onConflict:'id'});
+ const {error}=await sb.from('profiles').upsert({id:SOC.uid,nick},{onConflict:'id'});
  if(error)console.error(error);
 }
 async function socPushTheories(){
@@ -667,13 +687,7 @@ async function socAct(k,u){
  }
  if(k==='cdel'){const {error}=await sb.from('comments').delete().eq('id',u).eq('user_id',SOC.uid);if(error)toast('НЕ УДАЛОСЬ УДАЛИТЬ');await socRefreshData();socRefreshModal();return}
  if(k==='toggle'){SOC.share=!SOC.share;try{localStorage.setItem('conspiracy_share',SOC.share?'1':'0')}catch(e){}await socPushTheories();socRender();toast(SOC.share?'ДРУЗЬЯ ВИДЯТ ТВОИ ТЕОРИИ':'ТЕОРИИ СКРЫТЫ');return}
- if(k==='setname'){
-  const v=document.getElementById('unameIn').value.trim().replace(/^@/,'').toLowerCase();
-  if(!UN_RE.test(v)){toast('ЮЗЕРНЕЙМ: 3–20 СИМВОЛОВ, a-z, 0-9, _');return}
-  const {error}=await sb.from('profiles').update({username:v}).eq('id',SOC.uid);
-  if(error){toast(error.code==='23505'?'ЭТОТ ЮЗЕРНЕЙМ УЖЕ ЗАНЯТ':'НЕ УДАЛОСЬ СОХРАНИТЬ ЮЗЕРНЕЙМ');return}
-  SOC.myun=v;await socRefreshData();toast('ЮЗЕРНЕЙМ СОХРАНЁН');return
- }
+ if(k==='setname'){await socSetName(document.getElementById('unameIn').value);return}
  if(k==='addname'){
   const v=document.getElementById('friendName').value.trim().replace(/^@/,'').toLowerCase();
   if(!SOC.myun){toast('СНАЧАЛА ЗАДАЙ СВОЙ ЮЗЕРНЕЙМ');return}
@@ -804,8 +818,10 @@ async function socSetName(v){
  v=String(v||'').trim().replace(/^@/,'').toLowerCase();
  if(!SOC.on){toast('СНАЧАЛА ВОЙДИ В АККАУНТ MASONAPP');return false}
  if(!UN_RE.test(v)){toast('ЮЗЕРНЕЙМ: 3–20 СИМВОЛОВ, a-z, 0-9, _');return false}
- const {error}=await sb.from('profiles').update({username:v}).eq('id',SOC.uid);
- if(error){toast(error.code==='23505'?'ЭТОТ ЮЗЕРНЕЙМ УЖЕ ЗАНЯТ':'НЕ УДАЛОСЬ СОХРАНИТЬ ЮЗЕРНЕЙМ');return false}
+ const nick=cut((typeof profileData!=='undefined'&&profileData.nickname)||'Без ника',30);
+ const {data,error}=await sb.from('profiles').upsert({id:SOC.uid,nick,username:v},{onConflict:'id'}).select('username').maybeSingle();
+ if(error||!data||data.username!==v){console.error('MasonApp username:',error);toast(error&&error.code==='23505'?'ЭТОТ ЮЗЕРНЕЙМ УЖЕ ЗАНЯТ':'НЕ СОХРАНЕНО: '+(error?error.message:'СЕРВЕР НЕ ЗАПИСАЛ'));return false}
+ SOC.prof[SOC.uid]={nick,username:v};
  SOC.myun=v;await socRefreshData();toast('ЮЗЕРНЕЙМ СОХРАНЁН');return true}
 function unameEditorHTML(){return '<p class="meta">ЮЗЕРНЕЙМ</p>'+(SOC.on?'<div class="form"><input id="unameEd" maxlength="20" placeholder="a-z, 0-9, _ (3–20 символов)" autocapitalize="none" autocomplete="off"><div class="news-desc" id="unameHint" style="margin:-4px 0 4px"></div><button class="btn" type="button" id="unameSave">СОХРАНИТЬ ЮЗЕРНЕЙМ</button></div>':'<div class="news-desc">Юзернейм доступен после входа в аккаунт MasonApp.</div>')}
 function unameWire(){const i=document.getElementById('unameEd');if(!i)return;i.value=SOC.myun||'';
