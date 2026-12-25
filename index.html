@@ -538,7 +538,7 @@ try{SOC.share=localStorage.getItem('conspiracy_share')==='1'}catch(e){}
 const cut=(v,n)=>String(v==null?'':v).slice(0,n);
 const sid=v=>cut(v,80).replace(/[^\w-]/g,'_');
 const UN_RE=/^[a-z0-9_]{3,20}$/;
-const socName=u=>{const p=SOC.prof[u];return p?(p.username?'@'+p.username:p.nick||'Без ника'):'Без ника'};
+const socName=u=>{const p=SOC.prof[u];return p?(p.username?'@'+p.username:String(p.nick||'').replace(/^[@\s]+/,'')||'Без ника'):'Без ника'};
 const tkey=t=>t.id.startsWith('f_')?t.id:userItems.some(x=>x.id===t.id)?'u_'+sid(t.id):t.id;
 function socFriends(){return Object.keys(SOC.out[SOC.uid]||{}).filter(Boolean)}
 function socCompute(){
@@ -1627,6 +1627,43 @@ function addButtons(){
 }
 const render0=socRender;socRender=function(){render0.apply(this,arguments);addButtons()};
 addButtons();
+})();
+</script>
+<style>
+.gbadge{display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;margin-left:6px;border-radius:50%;vertical-align:middle;cursor:pointer;background:linear-gradient(145deg,#ffe9a3,#d99a12);box-shadow:inset 0 1px 1px #fff,0 2px 8px #d99a1266;flex:none}
+.gbadge::after{content:'G';font:800 12px/1 system-ui;color:#3a2600;letter-spacing:0;text-transform:none}
+#gWin{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;background:#0005}
+#gWin div{max-width:270px;border-radius:28px;padding:22px 20px 14px;text-align:center;color:#111;font:500 15px/1.4 -apple-system,system-ui;background:#ffffffc7;border:1px solid #fff;backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);box-shadow:0 20px 60px #0006,inset 0 1px 1px #fff}
+#gWin .gbadge{width:44px;height:44px;margin:0 0 12px}#gWin .gbadge::after{font-size:25px}
+#gWin p{margin:0 0 14px}#gWin button{width:100%;border:0;border-radius:18px;padding:12px;background:#0000000f;color:#007aff;font:600 16px system-ui}
+</style>
+<script>
+(()=>{
+const RE=/@gekssoral(?![a-z0-9_])/i;
+const badge=()=>{const b=document.createElement('span');b.className='gbadge';b.setAttribute('role','button');b.setAttribute('aria-label','Значок владельца');return b};
+function paint(){
+ document.querySelectorAll('.profile-name').forEach(h=>{
+  const src=h.id==='profileName'?document.getElementById('profileUname'):h.closest('#fpHero')?.querySelector('span.news-meta');
+  const own=!!src&&RE.test(src.textContent),b=h.querySelector(':scope>.gbadge');
+  if(own&&!b)h.append(badge());else if(!own&&b)b.remove();
+ });
+ document.querySelectorAll('.news-item b,.news-item .news-meta,.fp-head b').forEach(el=>{
+  [...el.childNodes].forEach(n=>{
+   if(n.nodeType!==3||n.nextSibling?.className==='gbadge')return;
+   const m=RE.exec(n.textContent);if(!m)return;
+   const end=m.index+m[0].length;if(end<n.textContent.length)n.splitText(end);n.after(badge());
+  });
+ });
+}
+new MutationObserver(paint).observe(document.body,{childList:true,subtree:true,characterData:true});paint();
+document.addEventListener('click',e=>{
+ if(!e.target.closest?.('.gbadge'))return;e.preventDefault();e.stopPropagation();
+ if(document.getElementById('gWin'))return;
+ const w=document.createElement('div');w.id='gWin';
+ w.innerHTML='<div role="dialog" aria-modal="true"><span class="gbadge"></span><p>Этот значок доступен ТОЛЬКО @gekssoral, так как он владелец приложения.</p><button>OK</button></div>';
+ w.onclick=ev=>{ev.stopPropagation();if(ev.target===w||ev.target.tagName==='BUTTON')w.remove()};
+ document.body.append(w);
+},true);
 })();
 </script>
 </body>
