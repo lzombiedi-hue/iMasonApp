@@ -117,6 +117,7 @@ a.nx-row:active{background:rgba(255,255,255,.1)}
 .nx-note{margin:20px 6px 0;color:var(--muted);font-size:12px;line-height:1.6}
 body.light .nx-group{background:#fff;border-color:rgba(0,0,0,.06)}
 body.light .nx-hero{background:linear-gradient(150deg,rgba(120,190,20,.2),#fff 60%)}
+.toast{z-index:2147483647!important;max-width:90vw}
 </style>
 <script src="https://telegram.org/js/telegram-web-app.js" async></script>
 </head>
@@ -682,9 +683,15 @@ async function socAct(k,u){
  if(k==='clike')return socToggleLike('comment_likes',{user_id:SOC.uid,comment_id:u});
  if(k==='csend'){
   const el=document.getElementById('cmText'),text=el?el.value.trim().slice(0,300):'';if(!text){toast('НАПИШИ КОММЕНТАРИЙ');return}
-  const {error}=await sb.from('comments').insert({user_id:SOC.uid,theory_key:u,text});
-  if(error){toast('НЕ УДАЛОСЬ ОТПРАВИТЬ КОММЕНТАРИЙ');return}
-  if(el)el.value='';await socRefreshData();socRefreshModal();return
+  toast('ОТПРАВЛЯЮ…');
+  try{
+   const {data,error}=await sb.from('comments').insert({user_id:SOC.uid,theory_key:u,text}).select('id,user_id,theory_key,text,created_at').single();
+   if(error){toast('ОШИБКА КОММЕНТАРИЯ '+(error.code||'')+': '+error.message);return}
+   el.value='';await socRefreshData();
+   if(!SOC.com.some(c=>c.id===data.id))SOC.com.push(data);
+   socRefreshModal();const n=document.getElementById('cmText');if(n)n.value='';toast('КОММЕНТАРИЙ ОТПРАВЛЕН');
+  }catch(e){toast('НЕТ СВЯЗИ: '+e.message)}
+  return
  }
  if(k==='cdel'){const {error}=await sb.from('comments').delete().eq('id',u).eq('user_id',SOC.uid);if(error)toast('НЕ УДАЛОСЬ УДАЛИТЬ');await socRefreshData();socRefreshModal();return}
  if(k==='toggle'){SOC.share=!SOC.share;try{localStorage.setItem('conspiracy_share',SOC.share?'1':'0')}catch(e){}await socPushTheories();socRender();toast(SOC.share?'ДРУЗЬЯ ВИДЯТ ТВОИ ТЕОРИИ':'ТЕОРИИ СКРЫТЫ');return}
