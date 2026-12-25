@@ -53,7 +53,7 @@ body{padding-bottom:92px}
 header .navlinks{display:none!important}
 header .nav{justify-content:space-between}
 header .navright .settings-btn{display:none}
-.bottom-tabs{position:fixed;z-index:1000;left:50%;bottom:0;transform:translateX(-50%);width:min(760px,100%);display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding:9px 10px calc(9px + env(safe-area-inset-bottom));background:rgba(7,10,7,.94);border:1px solid var(--line);border-bottom:0;border-radius:18px 18px 0 0;backdrop-filter:blur(20px);box-shadow:0 -10px 35px #0007}
+.bottom-tabs{position:fixed;z-index:1000;left:50%;bottom:0;transform:translateX(-50%);width:min(760px,100%);display:grid;grid-template-columns:repeat(6,1fr);gap:2px;padding:9px 10px calc(9px + env(safe-area-inset-bottom));background:rgba(7,10,7,.94);border:1px solid var(--line);border-bottom:0;border-radius:18px 18px 0 0;backdrop-filter:blur(20px);box-shadow:0 -10px 35px #0007}
 .bottom-tab{appearance:none;border:0;background:transparent;color:var(--muted);padding:7px 3px 5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;font:9px var(--mono);letter-spacing:.04em;min-width:0}
 .bottom-tab .tab-icon{font-size:20px;line-height:1.1}
 .bottom-tab.active{color:var(--acid)}
@@ -75,7 +75,7 @@ body.light .bottom-tabs{background:rgba(247,249,242,.96);box-shadow:0 -8px 30px 
 body.light .bottom-tabs{background:linear-gradient(180deg,rgba(255,255,255,.75),rgba(255,255,255,.35));border-color:rgba(255,255,255,.9);box-shadow:inset 0 1px 0 #fff,0 14px 36px rgba(0,0,0,.18)}
 @media(min-width:900px){.bottom-tabs{bottom:16px;border-radius:32px;padding:7px}}
 #phoneOnly{display:none;position:fixed;inset:0;z-index:99999;background:#050805;color:var(--acid);align-items:center;justify-content:center;text-align:center;padding:30px;font:13px/1.7 var(--mono);letter-spacing:.08em}
-@media(min-width:700px),(orientation:landscape) and (max-height:520px){#phoneOnly{display:flex}}
+@media(min-width:700px),(orientation:landscape) and (max-height:520px) and (min-width:540px){#phoneOnly{display:flex}}
 
 .hero:after{display:none!important}
 .orb.eye3d{background:none!important;filter:none!important;opacity:1!important;border-radius:0!important;width:178px!important;height:178px!important;right:-4px!important;top:150px!important;z-index:0;perspective:700px}
@@ -118,6 +118,7 @@ a.nx-row:active{background:rgba(255,255,255,.1)}
 body.light .nx-group{background:#fff;border-color:rgba(0,0,0,.06)}
 body.light .nx-hero{background:linear-gradient(150deg,rgba(120,190,20,.2),#fff 60%)}
 </style>
+<script src="https://telegram.org/js/telegram-web-app.js" async></script>
 </head>
 <body>
 <div class="topline"><span>MasonApp // BY. GEKSSORAL</span><span class="live">SYSTEM ONLINE</span><span id="clock">00:00:00 UTC</span></div>
@@ -168,6 +169,7 @@ body.light .nx-hero{background:linear-gradient(150deg,rgba(120,190,20,.2),#fff 6
 <div class="archive"><div class="archive-visual"><div class="stamp">DECLASSIFIED</div></div><div class="archive-copy"><div class="kicker">ARCHIVE ACCESS / LEVEL 01</div><h3>Правда начинается с документов.</h3><p>Здесь собраны материалы о реальных исторических проектах, рассекреченных документах и событиях, которые когда-то казались невероятными. Читай критически: документ — это начало расследования, а не готовый вывод.</p><button class="btn" onclick="openTheory('mkultra')">OPEN DOCUMENT ↗</button></div></div>
 </section>
 
+<section class="section wrap tab-panel" data-panel="videos" id="videos"><div class="section-head"><div><h2>ВИДЕО<span class="acid">.</span></h2></div></div><div id="vChips"></div><div id="vList"></div></section>
 <section class="section wrap tab-panel" data-panel="news" id="news">
  <div class="section-head"><div><div class="kicker">03 / SIGNAL MONITOR</div><h2>НОВОСТИ<span class="acid">.</span></h2></div><div class="section-actions"><span class="section-note" id="newsUpdated">LIVE FEED / ОЖИДАНИЕ</span><button class="btn secondary" id="refreshNews">↻ ОБНОВИТЬ</button></div></div>
  <div id="nxBox"></div>
@@ -202,6 +204,7 @@ body.light .nx-hero{background:linear-gradient(150deg,rgba(120,190,20,.2),#fff 6
 
 <nav class="bottom-tabs" aria-label="App sections">
  <button class="bottom-tab active" data-tab="home"><span class="tab-icon">⌂</span><span data-i18n="tabHome">ГЛАВНАЯ</span></button>
+ <button class="bottom-tab" data-tab="videos"><span class="tab-icon">▶</span><span>ВИДЕО</span></button>
  <button class="bottom-tab" data-tab="news"><span class="tab-icon"><svg viewBox="0 0 24 24"><path d="M5 4h11a1 1 0 0 1 1 1v14H7a2 2 0 0 1-2-2V4z"/><path d="M17 8h2a1 1 0 0 1 1 1v8a2 2 0 0 1-2 2h-1"/><path d="M8 8h6M8 11.5h6M8 15h4"/></svg></span><span data-i18n="tabNews">НОВОСТИ</span></button>
  <button class="bottom-tab" data-tab="profile"><span class="tab-icon"><svg viewBox="0 0 24 24"><path d="M12 3c-4.4 0-7.5 3.3-7.5 7.2 0 4.6 3.3 9.3 7.5 10.8 4.2-1.5 7.5-6.2 7.5-10.8C19.5 6.3 16.4 3 12 3z"/><path class="f" d="M7.2 10.2c1.9-.2 3.3.9 3.7 2.5-1.9.2-3.4-.9-3.7-2.5zM16.8 10.2c-1.9-.2-3.3.9-3.7 2.5 1.9.2 3.4-.9 3.7-2.5z"/><path d="M10.6 16.6h2.8"/></svg></span><span data-i18n="tabProfile">ПРОФИЛЬ</span></button>
  <button class="bottom-tab" data-tab="friends"><span class="tab-icon"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3.5 19c.4-3.2 2.8-5 5.5-5s5.1 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.6 14.2c.5-.2 1-.3 1.5-.3 2.3 0 3.9 1.5 4.3 4.1"/></svg></span><span data-i18n="tabFriends">ДРУЗЬЯ</span></button>
@@ -1214,7 +1217,7 @@ function paint(){
  const f=F.find(x=>x[0]===get('mx_frame',0)&&n>=x[0]);
  if(f){ava.dataset.f=1;ava.style.setProperty('--f',f[2])}else delete ava.dataset.f;
 }
-title.onclick=()=>{const n=reads();sheet('<h2>Титулы</h2><p>Прочитано разных теорий: <b>'+n+'</b>. Открывай новые теории, чтобы получить титул и рамку.</p>'+T.map(x=>`<div class="mx-row"><span class="mx-title" style="--f:${x[2]}">${x[1]}</span> ${n>=x[0]?'✓ получен':Math.min(n,x[0])+' / '+x[0]}</div>`).join('')+'<p>Рамки (выбираются в ✎): '+F.map(x=>x[1]+' — '+x[0]).join(', ')+'.</p>')};
+title.onclick=()=>{const n=reads();sheet('<h2>Титулы</h2><p>Прочитано разных теорий: <b>'+n+'</b>. Открывай новые теории, чтобы получить титул и рамку.</p>'+T.map(x=>`<div class="mx-row"><span class="mx-title" style="--f:${x[2]}">${x[1]}</span> ${n>=x[0]?'✓ получен':Math.min(n,x[0])+' / '+x[0]}${x[1]==='бог'?'<br><small>доступны три эксклюзивные истории</small>':''}</div>`).join('')+'<p>Рамки (выбираются в ✎): '+F.map(x=>x[1]+' — '+x[0]).join(', ')+'.</p>')};
 links.onclick=()=>{sheet('<h2>Ссылки</h2><div id="mxL"></div>');const L=typeof LINKS!=='undefined'?LINKS:[];
  if(!L.length)$('mxL').textContent='Ссылок пока нет. Добавь их через ✎.';
  L.forEach(l=>{const a=el('a','mx-row','',l.n);a.href=/^https?:/i.test(l.u)?l.u:'#';a.target='_blank';a.rel='noopener';$('mxL').append(a)})};
@@ -1362,6 +1365,103 @@ aiItems=aiItems.filter(t=>!String(t.id).startsWith('rec_')||saved.includes(t.id)
 register();render();load();
 setInterval(()=>{if(!failed)load()},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+})();
+</script>
+<style>
+#vChips{display:flex;gap:8px;overflow-x:auto;padding-bottom:12px}
+#vChips button{flex:none;border:1px solid var(--line);border-radius:20px;background:none;color:var(--muted);padding:9px 14px;font:11px var(--mono)}
+#vChips button.on{color:var(--acid);border-color:var(--acid)}
+#vList{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.vcard{display:block;border:1px solid var(--line);border-radius:14px;overflow:hidden;color:inherit;text-decoration:none}
+.vcov{position:relative;aspect-ratio:16/9;background:linear-gradient(135deg,#123a22,#07251f);display:grid;place-items:center}
+.vcov i{font-size:30px;font-style:normal}.vcov{text-align:center;align-content:center;gap:4px;font-family:var(--mono)}.vcov strong{color:var(--acid);font-size:28px}.vcov small{display:block;color:#fff;font-size:13px}.vcov em{font-style:normal;color:#bbb;font-size:11px;padding:0 10px 34px}.vcov img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.vcov u{position:absolute;right:10px;bottom:10px;background:#000a;color:#fff;border-radius:20px;padding:6px 12px;text-decoration:none}
+#videos>.btn{display:block;margin:16px auto}.vkey{display:block;margin:auto;background:none;border:0;color:var(--muted);font:11px var(--mono)}
+.vcard b,.vcard details,.vcard p{display:block;padding:11px;margin:0}
+</style>
+<style>
+#videos{position:relative;isolation:isolate;font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+#videos::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle 220px at 10% 120px,#1fbf7566,transparent),radial-gradient(circle 240px at 95% 380px,#b6f34a40,transparent),radial-gradient(circle 260px at 20% 720px,#0fa48a4d,transparent)}
+#vChips{gap:6px;padding:6px;margin-bottom:16px;border-radius:30px;scrollbar-width:none;background:#ffffff12;border:1px solid #ffffff26;backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%);box-shadow:inset 0 1px 1px #ffffff40,0 10px 30px #0005}
+#vChips::-webkit-scrollbar{display:none}
+#vChips button{border:0;border-radius:24px;font:600 13px system-ui;color:#ffffffb3;transition:.25s}
+#vChips button.on{color:#fff;background:linear-gradient(180deg,#7dffb066,#1d8f5a55);box-shadow:inset 0 1px 1px #ffffff99,0 4px 14px #0006}
+#vList{gap:18px}
+.vcard{border-radius:28px;padding:8px;color:#fff;border:1px solid #ffffff2e;background:linear-gradient(145deg,#ffffff24,#ffffff0a 45%,#ffffff17);box-shadow:inset 0 1px 1px #ffffff55,inset 0 -1px 1px #ffffff1a,0 14px 34px #0006;transition:transform .25s cubic-bezier(.3,1.6,.5,1);animation:vin .45s both}
+.vcard:active{transform:scale(.96)}
+.vcov{border-radius:21px;overflow:hidden;background:radial-gradient(circle at 15% 10%,#2fd67ecc,transparent 55%),radial-gradient(circle at 90% 90%,#0c8f7ab3,transparent 55%),#0a1f14}
+.vcov::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,#fff3,transparent 35%);pointer-events:none}
+.vcov strong{color:#eaffd9;font:800 30px system-ui;letter-spacing:-.5px;text-shadow:0 2px 12px #0007}
+.vcov small{font:500 13px system-ui;opacity:.85}
+.vcov em{color:#ffffffd9}
+.vcov u{background:#ffffff33;border:1px solid #ffffff66;box-shadow:inset 0 1px 1px #fff8;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.vcard b{font:600 15px/1.35 system-ui}
+#videos>.btn,.vkey{border-radius:30px;border:1px solid #ffffff33;background:#ffffff1a;color:#fff;box-shadow:inset 0 1px 1px #ffffff66;padding:13px 26px;font:600 13px system-ui}
+.vkey{margin-top:8px;padding:9px 16px;opacity:.65}
+@keyframes vin{from{opacity:0;transform:translateY(14px)}}
+@media (prefers-reduced-motion:reduce){.vcard{animation:none}}
+</style>
+<script>
+(()=>{
+const V={
+'Вселенная':[['wI04Y3X7bUs','Что-то из ничего: Докинз и Краусс'],['Kq-8JxCUwGc','Universe, фильм 1976 года (EN)'],['TBikbn5XJhg','История Вселенной за 10 минут'],['-Of1PMD-ykw','Лоуренс Краусс: Вселенная из ничего'],['0FH9cgRhQ-k','Kurzgesagt: размеры чёрных дыр (EN)']],
+'Планеты':[['cdBOHfS3jbI','Условия для жизни в Солнечной системе (EN)'],['4qaEwIfBFVE','Солнечная система: 9 планет (EN)'],['MSYi65sqar4','Все тайны планет (EN)'],['QT7dcoyizqU','История Юпитера (EN)']],
+'Еда':[['qWaXxzj_Bp4','История японской кухни (EN)'],['4SAebFDPFuU','Еда Киото (EN)']],
+'Стандарты красоты':[['2z0ZSXNaluk','Необычные стандарты красоты мира (EN)'],['j5v0OBhWZjY','Big Think: тесные рамки красоты (EN)']],
+'Жизнь в странах':[['7h_SEo3djV8','Всё о жизни в Японии (EN)'],['pulhNdUWkBk','Повседневная жизнь в Японии (EN)'],['XNDTn9tp4Fo','Япония и её этикет (EN)']],
+'Личности':[['fG8e2eGCUYc','Амелия Эрхарт: расследование (EN)'],['_iCHd45Db80','Никола Тесла: рассекреченные бумаги (EN)']],
+'Теории заговоров':[['N6LjIYyhNEA','Мрачные теории из сети (EN)'],['Dy84Te4ft4w','Тайные общества за 14 минут (EN)'],['XM2e_9lfm90','Мир заговоров и скрытой власти (EN)']],
+'Масоны':[['_aoTqY193dM','Что скрывают общества? (EN)'],['H7xriwQ3-_w','600 лет теорий о масонах (EN)'],['JU609wbo5FE','История масонов за 26 минут (EN)']],
+'Рептилоиды':[['e5uP23mhq5o','Кто такие люди-ящеры? (EN)']],
+'Пропавшие звёзды':[['ndq5YEyypc4','Файлы Амелии Эрхарт (EN)'],['fWdypZI3BYg','Эрхарт: исчезла без следа (EN)'],['2QdhLFWUvSc','Жизнь и тайна Эрхарт (EN)'],['zJ7ymnNhq0w','Исчезновение Амелии Эрхарт за 5 минут (EN)'],['k_QoVXKwcVY','Эрхарт: рассекреченные файлы (EN)']],
+'Эпштейн':[['tXNOcK0aVUU','Файлы Эпштейна: разбор (EN)'],['jDvmnNbpeNU','Обзор файлов Эпштейна (EN)'],['HjQF0ZD-zQI','Файлы Эпштейна: что в документах (EN)'],['NEA6q6_XlNo','Что открыто и что скрыто (EN)']],
+'Секретные документы':[['61f3u_QU3Ks','Рассекреченный документ о Тесле (EN)'],['_iCHd45Db80','Бумаги ФБР и ЦРУ о Тесле (EN)'],['3_s7yAeYHTM','Файлы Эпштейна, GATE и MKUltra (EN)']],
+'Мёртвый интернет':[['QGIY1frbVik','Теория мёртвого интернета (EN)'],['4mmcBvQr1R8','Интернет жив или притворяется? (EN)']]};
+const LIMIT=5,GOD='⚡ Для богов';
+const S=[['Маяк без адресата','Раз в сутки радиолюбитель ловил свои же позывные, отправленные завтрашним числом. В последней передаче его голос просил не отвечать.'],
+['Четырнадцатый этаж','В доме тринадцать этажей, но почтальон исправно носит письма на четырнадцатый. Жильцы замечают пропажу соседа только по тому, что писем стало больше.'],
+['Последний живой комментатор','Девушка годами спорила с незнакомцем под видео. Однажды он признался: он бот и бережёт для неё иллюзию, что людей в сети много.']];
+const reads=()=>{try{return new Set((JSON.parse(localStorage.getItem('masonapp_gifts_v1'))?.stats?.reads)||[]).size}catch(e){return 0}};
+const chips=document.getElementById('vChips'),list=document.getElementById('vList');
+let cur='',busy=false,used=[],token='';
+const IC={'Вселенная':'🌌','Еда':'🍜','Стандарты красоты':'💄','Планеты':'🪐','Жизнь в странах':'🌍','Личности':'👤','Теории заговоров':'🕵️','Масоны':'📐','Рептилоиды':'🦎','Пропавшие звёзды':'⭐','Эпштейн':'🗂','Секретные документы':'🔐','Мёртвый интернет':'🤖'};
+const WORDS=['документальный фильм','разбор на русском','тайны и факты','интервью эксперта','что говорит наука','история с самого начала','неизвестные факты','мифы и правда','хронология событий','лекция','расследование','топ загадок'];
+const esc=t=>String(t).replace(/[&<>"']/g,x=>'&#'+x.charCodeAt(0)+';');
+const card=(url,t,img)=>`<a class="vcard" href="${url}" target="_blank" rel="noopener"><div class="vcov"><i>${IC[cur]}</i><strong>MasonApp<small>by. gekssoral</small></strong><em>нажми на обложку и откроется ютуб</em><u>▶</u></div><b>${esc(t)}</b></a>`;
+const yk=()=>{try{return localStorage.getItem('mason_yt_key')||''}catch(e){return''}};
+const more=document.createElement('button');more.className='btn';more.textContent='ЕЩЁ ВИДЕО';
+const keyBtn=document.createElement('button');keyBtn.className='vkey';keyBtn.textContent='⚙ Ключ YouTube для отдельных видео';
+keyBtn.onclick=()=>{const k=prompt('Ключ YouTube Data API v3 (пусто — убрать)',yk());if(k===null)return;try{localStorage.setItem('mason_yt_key',k.trim())}catch(e){}show(cur)};
+list.after(more,keyBtn);
+async function load(){
+ if(busy||cur===GOD)return;busy=true;more.textContent='ИИ ПОДБИРАЕТ…';const c=cur;
+ try{
+  if(yk()&&token!==null){
+   const r=await fetch('https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=12&relevanceLanguage=ru&q='+encodeURIComponent(c)+'&pageToken='+token+'&key='+encodeURIComponent(yk()));
+   if(r.ok){const j=await r.json();if(c===cur){token=j.nextPageToken||null;list.insertAdjacentHTML('beforeend',j.items.map(v=>card('https://www.youtube.com/watch?v='+encodeURIComponent(v.id.videoId),new DOMParser().parseFromString(v.snippet.title,'text/html').body.textContent,esc(v.snippet.thumbnails.high.url))).join(''))}return}
+  }
+  let q=[];
+  try{const a=await Promise.race([aiRun(`Придумай 8 разных интересных поисковых запросов на русском для видео на тему «${c}». Не повторяй: ${used.slice(-30).join('; ')}. Ответь только JSON-массивом строк.`),new Promise((_,no)=>setTimeout(no,15000))]);if(Array.isArray(a))q=a.filter(x=>typeof x==='string'&&!used.includes(x))}catch(e){}
+  if(!q.length)q=[...WORDS].sort(()=>Math.random()-.5).slice(0,8).map(w=>c+' '+w);
+  if(c===cur){used.push(...q);list.insertAdjacentHTML('beforeend',q.map(t=>card('https://www.youtube.com/results?search_query='+encodeURIComponent(t),'Подборка: '+t)).join(''))}
+ }catch(e){}finally{busy=false;more.textContent='ЕЩЁ ВИДЕО'}
+}
+more.onclick=load;
+new IntersectionObserver(e=>{if(e[0].isIntersecting&&list.children.length)load()},{rootMargin:'300px'}).observe(more);
+list.addEventListener('click',e=>{const a=e.target.closest('a.vcard');if(!a)return;const tg=window.Telegram&&Telegram.WebApp;if(tg&&tg.openLink){e.preventDefault();tg.openLink(a.href)}});
+function show(c){
+ cur=c;used=[];token='';more.hidden=keyBtn.hidden=c===GOD;
+ [...chips.children].forEach(b=>b.classList.toggle('on',b.textContent===c));
+ if(c===GOD){
+  list.innerHTML=reads()>=500?S.slice(0,LIMIT).map(x=>`<div class="vcard"><details><summary>${x[0]}</summary><p>${x[1]}</p><small>Художественная история MasonApp</small></details></div>`).join('')
+  :`<div class="vcard"><p>🔒 Нужен титул «бог»: прочитано ${reads()} / 500. С ним доступны три эксклюзивные истории.</p></div>`;
+  return;
+ }
+ list.innerHTML=V[c].map(([id,t])=>card('https://www.youtube.com/watch?v='+id,t,'https://i.ytimg.com/vi/'+id+'/hqdefault.jpg')).join('');
+}
+[...Object.keys(V),GOD].forEach(c=>{const b=document.createElement('button');b.textContent=c;b.onclick=()=>show(c);chips.append(b)});
+show('Вселенная');
+document.querySelector('[data-tab="videos"]').addEventListener('click',()=>show(chips.querySelector('.on').textContent));
 })();
 </script>
 </body>
