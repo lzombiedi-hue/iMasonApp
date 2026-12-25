@@ -533,7 +533,7 @@ document.getElementById('newsQ').addEventListener('keydown',e=>{if(e.key==='Ente
 const SUPABASE_URL='https://zxvxdnvluirflgtixyus.supabase.co';
 const SUPABASE_ANON_KEY='sb_publishable_R6mWB1kOP9tH7-hrXXA1uw_HRtZJC4h';
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
-const SOC={db:sb,uid:null,on:false,share:false,myun:'',first:true,out:{},prof:{},un:{},th:{},com:{},tl:{},cl:{},built:false,openTk:'',requests:[]};
+const SOC={db:sb,uid:null,on:false,share:false,myun:'',first:true,out:{},prof:{},un:{},th:{},com:[],tl:[],cl:[],built:false,openTk:'',requests:[]};
 try{SOC.share=localStorage.getItem('conspiracy_share')==='1'}catch(e){}
 const cut=(v,n)=>String(v==null?'':v).slice(0,n);
 const sid=v=>cut(v,80).replace(/[^\w-]/g,'_');
@@ -582,6 +582,7 @@ function socRender(){
   '<div class="empty">ДРУЗЕЙ ПОКА НЕТ. ДОБАВЬ ИХ ПО ЮЗЕРНЕЙМУ.</div>';
 }
 function socCommentsHTML(tk){
+ for(const k of ['com','tl','cl'])if(!Array.isArray(SOC[k]))SOC[k]=[];
  if(!SOC.on)return '<p class="meta" style="margin-top:22px">ВОЙДИ В АККАУНТ, ЧТОБЫ СТАВИТЬ ЛАЙКИ И ОСТАВЛЯТЬ КОММЕНТАРИИ.</p>';
  const likes=SOC.tl.filter(a=>a.theory_key===tk).length,liked=SOC.tl.some(a=>a.theory_key===tk&&a.user_id===SOC.uid);
  const list=SOC.com.filter(c=>c.theory_key===tk).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
@@ -1478,6 +1479,96 @@ function show(c){
 [...Object.keys(V),GOD].forEach(c=>{const b=document.createElement('button');b.textContent=c;b.onclick=()=>show(c);chips.append(b)});
 show('Вселенная');
 document.querySelector('[data-tab="videos"]').addEventListener('click',()=>show(chips.querySelector('.on').textContent));
+})();
+</script>
+<style>
+.fp-cover{height:130px;border-radius:20px;background:#26351b center/cover;margin-top:14px}
+.fp-ava{width:96px;height:96px;border-radius:50%;object-fit:cover;display:block;margin:-48px auto 8px;background:#26351b;border:4px solid var(--f,transparent);box-shadow:0 0 18px var(--f,transparent)}
+.fp-c{text-align:center}.fp-gifts{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:12px 0}
+.fp-count{cursor:pointer}
+.fp-sheet{position:fixed;inset:0;z-index:1300;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.25)}
+.fp-glass{width:min(560px,100%);max-height:80vh;overflow:auto;padding:18px 18px calc(24px + env(safe-area-inset-bottom));border-radius:30px 30px 0 0;background:rgba(245,246,250,.72);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);border:1px solid #fff;color:#111;font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+.fp-head{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:18px}
+.fp-x{border:0;border-radius:50%;width:32px;height:32px;flex:none;background:rgba(0,0,0,.08);color:#111}
+.fp-item{display:block;width:100%;text-align:left;border:0;border-radius:18px;padding:14px;margin-top:10px;background:rgba(255,255,255,.75);color:#111;font:inherit}
+.fp-item small{display:block;color:#666;margin-top:4px}
+</style>
+<script>
+(()=>{
+const $=i=>document.getElementById(i),PID='__profile';
+const col=c=>/^(#[0-9a-f]{3,8}|rgba?\([\d.,% ]+\))$/i.test(c||'')?c:'';
+const img=s=>/^data:image\/[a-z+]+;base64,[A-Za-z0-9+\/=]+$/i.test(s||'')?s:'';
+const cache={};
+function shrink(src,w){
+  if(!img(src))return Promise.resolve('');
+  const k=w+src.length+src.slice(-40);
+  return cache[k]||(cache[k]=new Promise(res=>{const i=new Image();i.onload=()=>{const s=Math.min(1,w/i.width),c=document.createElement('canvas');c.width=i.width*s;c.height=i.height*s;c.getContext('2d').drawImage(i,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.72))};i.onerror=()=>res('');i.src=src}));
+}
+const gifts=q=>[...document.querySelectorAll(q)].map(o=>[o.textContent.trim(),o.style.getPropertyValue('--rarity').trim()]);
+async function snapshot(){
+  const t=document.querySelector('.mx-title'),a=document.querySelector('.mx-ava');
+  return {id:PID,
+    bio:cut(profileData.bio,200),avatar:await shrink(profileData.avatar,200),cover:await shrink(profileData.cover,600),
+    title:t?t.textContent:'',tc:t?t.style.getPropertyValue('--f').trim():'',
+    frame:a&&a.dataset.f?a.style.getPropertyValue('--f').trim():'',
+    pins:pinnedIds.map(id=>all().find(x=>x.id===id)).filter(x=>x&&(SOC.share||!userItems.some(u=>u.id===x.id))).map(x=>[x.cat,x.title]),
+    gifts:gifts('#profileGifts .gift-orb'),pinned:gifts('#giftCoverRow .gift-orb')};
+}
+let last='',busy=false;
+async function push(loud){
+  if(!SOC.on||!SOC.prof[SOC.uid]||busy)return;
+  busy=true;
+  try{
+    const uid=SOC.uid,old=(SOC.th[uid]?.items||[]),hasLocal=!!localStorage.getItem('conspiracy_profile');
+    const prof=hasLocal?await snapshot():old.find(x=>x.id===PID);
+    const mine=userItems.length?userItems.slice(0,30).map(t=>({id:t.id,cat:t.cat,title:t.title,desc:t.desc,body:t.body,status:t.status,source:t.source})):old.filter(x=>x.id!==PID);
+    const items=[...(prof?[prof]:[]),...(SOC.share?mine:[])];
+    const key=uid+JSON.stringify(items);
+    if(!loud&&key===last)return;
+    const {error}=await sb.from('shared_theories').upsert({user_id:uid,enabled:true,items,updated_at:new Date().toISOString()},{onConflict:'user_id'});
+    if(!error)last=key;else if(loud)toast('НЕ УДАЛОСЬ СОХРАНИТЬ ТЕОРИИ');else console.warn(error.message);
+  }finally{busy=false}
+}
+socPushTheories=()=>push(true);
+setInterval(()=>push(false),5000);
+
+const theoriesOf=u=>{const d=SOC.th[u];return d&&d.on!==false?d.items.filter(x=>x&&x.id!==PID&&x.title).slice(0,30):[]};
+const plural=n=>n%10===1&&n%100!==11?'ТЕОРИЯ':n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?'ТЕОРИИ':'ТЕОРИЙ';
+const orbs=a=>(Array.isArray(a)?a:[]).map(g=>`<span class="gift-orb" style="--rarity:${col(g[1])||'#999'}"><span class="gift-emoji">${esc(g[0])}</span></span>`).join('');
+function theoryWindow(u){
+  const o=document.createElement('div');o.className='fp-sheet';
+  o.innerHTML=`<div class="fp-glass" role="dialog" aria-modal="true"><div class="fp-head"><b>Теории ${esc(socName(u))}</b><button class="fp-x" aria-label="Закрыть">✕</button></div></div>`;
+  const box=o.firstChild;
+  theoriesOf(u).forEach(t=>{const b=document.createElement('button');b.className='fp-item';b.innerHTML=`<b>${esc(t.title)}</b><small>${esc(t.desc||'')}</small>`;
+    b.onclick=()=>{o.remove();openTheory('f_'+sid(u.slice(0,12))+'_'+sid(t.id))};box.append(b)});
+  o.onclick=e=>{if(e.target===o||e.target.closest('.fp-x'))o.remove()};
+  document.body.append(o);
+}
+function profile(u){
+  const p=(SOC.th[u]?.items||[]).find(x=>x&&x.id===PID)||{},n=theoriesOf(u).length,f=col(p.frame);
+  $('modalContent').innerHTML=`<div class="fp-cover"></div><img class="fp-ava" alt="Аватар" ${f?`style="--f:${f}"`:''}>
+  <div class="fp-c"><h3>${esc(SOC.prof[u]?.nick||socName(u))}</h3><div class="news-meta">${esc(socName(u))}</div>
+  ${p.title?`<span class="mx-title" style="--f:${col(p.tc)||'#777'}">${esc(p.title)}</span>`:''}
+  <p>${esc(p.bio||'')}</p><div class="fp-gifts">${orbs(p.pinned)}</div>
+  <button class="btn secondary fp-count" ${n?'':'disabled'}>${n} ${plural(n)}</button></div>
+  ${p.pins?.length?`<p class="meta">★ ЗАКРЕПЛЁННЫЕ ТЕОРИИ</p>${p.pins.slice(0,3).map(x=>`<div class="news-item"><div class="news-meta">${esc(x[0])}</div><b>${esc(x[1])}</b></div>`).join('')}`:''}
+  ${p.gifts?.length?`<p class="meta">ПОДАРКИ</p><div class="fp-gifts">${orbs(p.gifts)}</div>`:''}
+  ${p.id?'':'<p class="meta">Друг ещё не открывал новую версию, поэтому оформление пока не загружено.</p>'}`;
+  const m=$('modalContent');
+  if(img(p.cover))m.querySelector('.fp-cover').style.backgroundImage=`url("${p.cover}")`;
+  m.querySelector('.fp-ava').src=img(p.avatar)||'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="37" r="18" fill="#b8ff38"/><path d="M15 100c2-25 16-37 35-37s33 12 35 37" fill="#b8ff38"/></svg>');
+  m.querySelector('.fp-count').onclick=()=>theoryWindow(u);
+  $('modal').classList.add('open');
+}
+function addButtons(){
+  document.querySelectorAll('#friendsLists button[onclick*="\'rm\'"]').forEach(x=>{
+    if(x.previousElementSibling)return;
+    const u=x.getAttribute('onclick').split("'")[3],b=document.createElement('button');
+    b.className='btn secondary';b.textContent='ПРОФИЛЬ';b.style.marginRight='6px';b.onclick=()=>profile(u);x.before(b);
+  });
+}
+const render0=socRender;socRender=function(){render0.apply(this,arguments);addButtons()};
+addButtons();
 })();
 </script>
 </body>
