@@ -1415,6 +1415,9 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 .vcard b{font:600 15px/1.35 system-ui}
 #videos>.btn,.vkey{border-radius:30px;border:1px solid #ffffff33;background:#ffffff1a;color:#fff;box-shadow:inset 0 1px 1px #ffffff66;padding:13px 26px;font:600 13px system-ui}
 .vkey{margin-top:8px;padding:9px 16px;opacity:.65}
+#vLang{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+#vLang button{border-radius:24px;border:1px solid #ffffff33;background:#ffffff14;color:#ffffffb3;padding:13px;font:700 13px system-ui;box-shadow:inset 0 1px 1px #ffffff55}
+#vLang button.on{color:#fff;background:linear-gradient(180deg,#7dffb066,#1d8f5a55)}
 @keyframes vin{from{opacity:0;transform:translateY(14px)}}
 @media (prefers-reduced-motion:reduce){.vcard{animation:none}}
 </style>
@@ -1440,7 +1443,14 @@ const S=[['Маяк без адресата','Раз в сутки радиол�
 ['Последний живой комментатор','Девушка годами спорила с незнакомцем под видео. Однажды он признался: он бот и бережёт для неё иллюзию, что людей в сети много.']];
 const reads=()=>{try{return new Set((JSON.parse(localStorage.getItem('masonapp_gifts_v1'))?.stats?.reads)||[]).size}catch(e){return 0}};
 const chips=document.getElementById('vChips'),list=document.getElementById('vList');
-let cur='',busy=false,used=[],token='';
+let cur='Вселенная',lang='',gen=0,busy=0,token='';
+try{lang=localStorage.getItem('mason_vlang')||''}catch(e){}
+let seen=[];try{seen=JSON.parse(localStorage.getItem('mason_vseen'))||[]}catch(e){}
+const remember=a=>{seen.push(...a);seen=seen.slice(-1500);try{localStorage.setItem('mason_vseen',JSON.stringify(seen))}catch(e){}};
+const mix=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+const EN={'Вселенная':'universe','Еда':'food','Стандарты красоты':'beauty standards','Планеты':'planets','Жизнь в странах':'life in other countries','Личности':'famous people biography','Теории заговоров':'conspiracy theories','Масоны':'freemasons','Рептилоиды':'reptilians','Пропавшие звёзды':'missing celebrities','Эпштейн':'Epstein files','Секретные документы':'declassified documents','Мёртвый интернет':'dead internet theory'};
+const EWORDS=['documentary','explained','secrets and facts','expert interview','what science says','full history','unknown facts','myths vs truth','timeline','lecture','investigation','top mysteries'];
+const fits=(t,l)=>!lang||(l&&!/^(zxx|und)/.test(l)?l.startsWith(lang):lang==='ru'?/[а-яё]/i.test(t)&&!/[іїєґў]/i.test(t):/[a-z]/i.test(t)&&!/[^\x00-\x7F\u2000-\u27BF\p{Extended_Pictographic}\uFE0F]/u.test(t));
 const IC={'Вселенная':'🌌','Еда':'🍜','Стандарты красоты':'💄','Планеты':'🪐','Жизнь в странах':'🌍','Личности':'👤','Теории заговоров':'🕵️','Масоны':'📐','Рептилоиды':'🦎','Пропавшие звёзды':'⭐','Эпштейн':'🗂','Секретные документы':'🔐','Мёртвый интернет':'🤖'};
 const WORDS=['документальный фильм','разбор на русском','тайны и факты','интервью эксперта','что говорит наука','история с самого начала','неизвестные факты','мифы и правда','хронология событий','лекция','расследование','топ загадок'];
 const esc=t=>String(t).replace(/[&<>"']/g,x=>'&#'+x.charCodeAt(0)+';');
@@ -1451,33 +1461,55 @@ const keyBtn=document.createElement('button');keyBtn.className='vkey';keyBtn.tex
 keyBtn.onclick=()=>{const k=prompt('Ключ YouTube Data API v3 (пусто — убрать)',yk());if(k===null)return;try{localStorage.setItem('mason_yt_key',k.trim())}catch(e){}show(cur)};
 list.after(more,keyBtn);
 async function load(){
- if(busy||cur===GOD)return;busy=true;more.textContent='ИИ ПОДБИРАЕТ…';const c=cur;
+ if(busy===gen||cur===GOD)return;const g=gen,c=cur,en=lang==='en',topic=en?EN[c]:c,words=en?EWORDS:WORDS;busy=g;more.textContent='ИИ ПОДБИРАЕТ…';
  try{
-  if(yk()&&token!==null){
-   const r=await fetch('https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=12&relevanceLanguage=ru&q='+encodeURIComponent(c)+'&pageToken='+token+'&key='+encodeURIComponent(yk()));
-   if(r.ok){const j=await r.json();if(c===cur){token=j.nextPageToken||null;list.insertAdjacentHTML('beforeend',j.items.map(v=>card('https://www.youtube.com/watch?v='+encodeURIComponent(v.id.videoId),new DOMParser().parseFromString(v.snippet.title,'text/html').body.textContent,esc(v.snippet.thumbnails.high.url))).join(''))}return}
+  if(yk()){
+   try{
+    const api='https://www.googleapis.com/youtube/v3/',key='&key='+encodeURIComponent(yk());
+    const q=topic+' '+(token?'':mix(words)[0]);
+    if(!load.q||!token)load.q=q;
+    const r=await fetch(api+'search?part=snippet&type=video&maxResults=50&relevanceLanguage='+(lang||'ru')+(en?'&regionCode=US':'')+'&q='+encodeURIComponent(load.q)+'&pageToken='+(token||'')+key);
+    if(r.ok){
+     const j=await r.json(),ids=j.items.map(v=>v.id.videoId).filter(id=>!seen.includes(id));
+     let items=[];
+     if(ids.length){const d=await fetch(api+'videos?part=snippet&id='+ids.join(',')+key);if(d.ok)items=(await d.json()).items.filter(v=>fits(v.snippet.title,v.snippet.defaultAudioLanguage)).slice(0,12)}
+     if(g!==gen)return;
+     token=j.nextPageToken||'';
+     if(items.length){remember(items.map(v=>v.id));list.insertAdjacentHTML('beforeend',items.map(v=>card('https://www.youtube.com/watch?v='+encodeURIComponent(v.id),v.snippet.title,esc(v.snippet.thumbnails.high.url))).join(''));return}
+    }
+   }catch(e){}
   }
+  const ok=x=>typeof x==='string'&&!seen.includes(x)&&(!lang||(en?!/[а-яё]/i.test(x):/[а-яё]/i.test(x)));
   let q=[];
-  try{const a=await Promise.race([aiRun(`Придумай 8 разных интересных поисковых запросов на русском для видео на тему «${c}». Не повторяй: ${used.slice(-30).join('; ')}. Ответь только JSON-массивом строк.`),new Promise((_,no)=>setTimeout(no,15000))]);if(Array.isArray(a))q=a.filter(x=>typeof x==='string'&&!used.includes(x))}catch(e){}
-  if(!q.length)q=[...WORDS].sort(()=>Math.random()-.5).slice(0,8).map(w=>c+' '+w);
-  if(c===cur){used.push(...q);list.insertAdjacentHTML('beforeend',q.map(t=>card('https://www.youtube.com/results?search_query='+encodeURIComponent(t),'Подборка: '+t)).join(''))}
- }catch(e){}finally{busy=false;more.textContent='ЕЩЁ ВИДЕО'}
+  try{const a=await Promise.race([aiRun(`Придумай 8 разных интересных поисковых запросов ${en?'строго на английском языке':'строго на русском языке'} для видео на тему «${topic}». Придумывай новые, не повторяй: ${seen.slice(-60).join('; ')}. Ответь только JSON-массивом строк.`),new Promise((_,no)=>setTimeout(no,15000))]);if(Array.isArray(a))q=a.filter(ok)}catch(e){}
+  if(!q.length){
+   const all=words.flatMap(w=>(en?['','2026','in detail','short','part 2']:['','2026','подробно','кратко','часть 2']).map(t=>(topic+' '+w+' '+t).trim()));
+   let free=all.filter(ok);if(!free.length){seen=seen.filter(x=>!all.includes(x));free=all}
+   q=mix(free).slice(0,8);
+  }
+  if(g===gen){remember(q);list.insertAdjacentHTML('beforeend',q.map(t=>card('https://www.youtube.com/results?search_query='+encodeURIComponent(t),'Подборка: '+t)).join(''))}
+ }catch(e){}finally{if(g===gen){busy=0;more.textContent='ЕЩЁ ВИДЕО'}}
 }
 more.onclick=load;
 new IntersectionObserver(e=>{if(e[0].isIntersecting&&list.children.length)load()},{rootMargin:'300px'}).observe(more);
 list.addEventListener('click',e=>{const a=e.target.closest('a.vcard');if(!a)return;const tg=window.Telegram&&Telegram.WebApp;if(tg&&tg.openLink){e.preventDefault();tg.openLink(a.href)}});
 function show(c){
- cur=c;used=[];token='';more.hidden=keyBtn.hidden=c===GOD;
+ cur=c;gen++;token='';more.textContent='ЕЩЁ ВИДЕО';more.hidden=keyBtn.hidden=c===GOD;
  [...chips.children].forEach(b=>b.classList.toggle('on',b.textContent===c));
  if(c===GOD){
   list.innerHTML=reads()>=500?S.slice(0,LIMIT).map(x=>`<div class="vcard"><details><summary>${x[0]}</summary><p>${x[1]}</p><small>Художественная история MasonApp</small></details></div>`).join('')
   :`<div class="vcard"><p>🔒 Нужен титул «бог»: прочитано ${reads()} / 500. С ним доступны три эксклюзивные истории.</p></div>`;
   return;
  }
- list.innerHTML=V[c].map(([id,t])=>card('https://www.youtube.com/watch?v='+id,t,'https://i.ytimg.com/vi/'+id+'/hqdefault.jpg')).join('');
+ const first=mix(V[c].filter(([id,t])=>!seen.includes(id)&&(!lang||(lang==='en'&&t.includes('(EN)')))));
+ remember(first.map(x=>x[0]));
+ list.innerHTML=first.map(([id,t])=>card('https://www.youtube.com/watch?v='+id,t,'https://i.ytimg.com/vi/'+id+'/hqdefault.jpg')).join('');
+ load();
 }
 [...Object.keys(V),GOD].forEach(c=>{const b=document.createElement('button');b.textContent=c;b.onclick=()=>show(c);chips.append(b)});
-show('Вселенная');
+chips.children[0].classList.add('on');
+const langBox=document.createElement('div');langBox.id='vLang';chips.before(langBox);
+[['ru','ТОЛЬКО РУССКИЕ ВИДЕО'],['en','ТОЛЬКО АНГЛИЙСКИЕ ВИДЕО']].forEach(([l,t])=>{const b=document.createElement('button');b.textContent=t;b.classList.toggle('on',lang===l);b.onclick=()=>{lang=lang===l?'':l;try{localStorage.setItem('mason_vlang',lang)}catch(e){}[...langBox.children].forEach(x=>x.classList.toggle('on',x===b&&lang===l));show(cur)};langBox.append(b)});
 document.querySelector('[data-tab="videos"]').addEventListener('click',()=>show(chips.querySelector('.on').textContent));
 })();
 </script>
