@@ -995,8 +995,8 @@ unameShow();
 .gift-card .gift-orb .gift-emoji{font-size:35px}
 .mission-row .gift-orb{margin-left:auto}
 .gift-bubble-list{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-#giftCoverRow .gift-orb{width:38px;height:38px;flex-basis:38px}
-#giftCoverRow .gift-orb .gift-emoji{font-size:20px}
+:is(#giftCoverRow,#fpGifts) .gift-orb{width:38px;height:38px;flex-basis:38px}
+:is(#giftCoverRow,#fpGifts) .gift-orb .gift-emoji{font-size:20px}
 
 .mason-mission-launch{position:absolute;top:14px;left:15px;z-index:4;border:1px solid rgba(184,255,56,.35);background:rgba(10,14,8,.78);color:var(--acid);border-radius:18px;padding:10px 14px;font:10px var(--mono);letter-spacing:.08em;backdrop-filter:blur(14px)}
 .home-panel{position:relative}
@@ -1167,44 +1167,44 @@ if(document.readyState!=='loading')setupUI();else document.addEventListener('DOM
 <style>
 #profileCover{position:relative;overflow:hidden}
 .profile-main,#linksPanel,#claudeLoginBox.mx-hide{display:none!important}
-#mxHero{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding-top:8px;color:#fff;text-shadow:0 1px 5px #000;z-index:1}
-#mxHero .mx-ava{width:62px;height:62px;border-radius:50%;padding:3px;margin-bottom:3px}
-#mxHero .avatar{width:100%;height:100%;margin:0;border:0;display:block}
+:is(#mxHero,#fpHero){position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding-top:8px;color:#fff;text-shadow:0 1px 5px #000;z-index:1}
+:is(#mxHero,#fpHero) .mx-ava{width:62px;height:62px;border-radius:50%;padding:3px;margin-bottom:3px}
+:is(#mxHero,#fpHero) .avatar{width:100%;height:100%;margin:0;border:0;display:block}
 .mx-ava[data-f]{background:var(--f);box-shadow:0 0 14px 3px var(--f)}
 .mx-line{display:flex;align-items:center;justify-content:center;gap:7px;max-width:96%;white-space:nowrap}
-#mxHero .profile-name{margin:0;font-size:19px;overflow:hidden;text-overflow:ellipsis;max-width:45vw}
-#mxHero .profile-bio,#mxHero #profileUname{margin:0!important;font-size:11px;overflow:hidden;text-overflow:ellipsis}
-#mxHero .profile-stats{margin:2px 0 0;gap:10px;align-items:center;color:#ddd}
+:is(#mxHero,#fpHero) .profile-name{margin:0;font-size:19px;overflow:hidden;text-overflow:ellipsis;max-width:45vw}
+:is(#mxHero,#fpHero) .profile-bio,:is(#mxHero,#fpHero) #profileUname{margin:0!important;font-size:11px;overflow:hidden;text-overflow:ellipsis}
+:is(#mxHero,#fpHero) .profile-stats{margin:2px 0 0;gap:10px;align-items:center;color:#ddd}
 .mx-ico{border:1px solid #fff5;background:#ffffff26;color:#fff;border-radius:50%;width:22px;height:22px;padding:0;flex:none;cursor:pointer}
 .mx-title{--f:#777;border:1px solid var(--f);color:var(--f);background:#0009;border-radius:20px;padding:2px 8px;font-size:10px;box-shadow:0 0 10px var(--f);text-shadow:0 0 7px var(--f);cursor:pointer}
-#mxLinks{position:absolute;left:calc(50% + 74px);top:26px}
-.mx-glass,#mxLinks,.pin-item,#profileGiftsPanel,.gift-card,#favNav,#menuBtn,.stats,.search,.filter,#friends .community-panel,#friends .btn,#friends input,#friends .nx-group,#friends .nx-row,#friends #friendsLists>*,.mx-row{border-radius:22px!important;border:1px solid rgba(255,255,255,.18)!important;background:linear-gradient(145deg,rgba(255,255,255,.13),rgba(255,255,255,.04))!important;backdrop-filter:blur(20px) saturate(170%);-webkit-backdrop-filter:blur(20px) saturate(170%);box-shadow:inset 0 1px 0 #ffffff40,0 8px 24px #0005}
-#mxLinks{color:#fff;font-size:11px;padding:7px 11px;cursor:pointer}
+:is(#mxLinks,.fp-links){position:absolute;left:calc(50% + 74px);top:26px}
+.mx-glass,:is(#mxLinks,.fp-links),.pin-item,#profileGiftsPanel,.gift-card,#favNav,#menuBtn,.stats,.search,.filter,#friends .community-panel,#friends .btn,#friends input,#friends .nx-group,#friends .nx-row,#friends #friendsLists>*,.mx-row{border-radius:22px!important;border:1px solid rgba(255,255,255,.18)!important;background:linear-gradient(145deg,rgba(255,255,255,.13),rgba(255,255,255,.04))!important;backdrop-filter:blur(20px) saturate(170%);-webkit-backdrop-filter:blur(20px) saturate(170%);box-shadow:inset 0 1px 0 #ffffff40,0 8px 24px #0005}
+:is(#mxLinks,.fp-links){color:#fff;font-size:11px;padding:7px 11px;cursor:pointer}
 #favNav,#menuBtn{border-radius:18px!important}
 .stats{overflow:hidden}.stat{border-color:#ffffff1a!important}
 .search input{background:transparent!important;border:0!important}
 .filter.active{border-color:var(--acid)!important}
 #friends .btn:not(.secondary){background:var(--acid)!important;color:#0b1005}
 .profile-pins{text-align:center}.pin-list{display:flex!important;flex-direction:column;gap:10px;max-width:480px;margin:auto}.pin-item{padding:16px;text-align:center}
-#giftCoverRow{inset:0!important;display:block!important;pointer-events:none}
-#giftCoverRow .gift-orb{position:absolute;width:28px;height:28px;margin:-14px}
-#giftCoverRow .gift-emoji{font-size:15px!important}
+:is(#giftCoverRow,#fpGifts){inset:0!important;display:block!important;pointer-events:none}
+:is(#giftCoverRow,#fpGifts) .gift-orb{position:absolute;width:28px;height:28px;margin:-14px}
+:is(#giftCoverRow,#fpGifts) .gift-emoji{font-size:15px!important}
 #profileGifts .gift-card:nth-child(n+4){display:none}
 .mx-row{padding:13px 15px;margin:9px 0;display:block;color:inherit;text-decoration:none}
 .mx-fr{display:flex;flex-wrap:wrap;gap:8px}.mx-fr button{--f:#777;border:3px solid var(--f);box-shadow:0 0 10px var(--f);background:none;color:inherit;border-radius:18px;padding:8px 10px}
 .mx-fr button:disabled{opacity:.35}.mx-fr button.on{background:#ffffff2a}
-#mxHero{position:relative;inset:auto;margin-top:-42px;padding:0 8px 16px;color:var(--text);text-shadow:none;pointer-events:none}
-#mxHero button,#mxHero .mx-ava{pointer-events:auto}
-#mxHero .mx-ava{width:116px;height:116px;padding:4px;margin-bottom:16px}
-#mxHero .mx-line{gap:10px;margin-bottom:6px;flex-wrap:wrap}
-#mxHero .profile-name{font-size:28px;max-width:80vw}
-#mxHero .profile-bio,#mxHero #profileUname{font-size:15px!important;white-space:normal}
-#mxHero .profile-stats{font-size:13px;color:var(--muted);gap:16px}
+:is(#mxHero,#fpHero){position:relative;inset:auto;margin-top:-42px;padding:0 8px 16px;color:var(--text);text-shadow:none;pointer-events:none}
+:is(#mxHero,#fpHero) button,:is(#mxHero,#fpHero) .mx-ava{pointer-events:auto}
+:is(#mxHero,#fpHero) .mx-ava{width:116px;height:116px;padding:4px;margin-bottom:16px}
+:is(#mxHero,#fpHero) .mx-line{gap:10px;margin-bottom:6px;flex-wrap:wrap}
+:is(#mxHero,#fpHero) .profile-name{font-size:28px;max-width:80vw}
+:is(#mxHero,#fpHero) .profile-bio,:is(#mxHero,#fpHero) #profileUname{font-size:15px!important;white-space:normal}
+:is(#mxHero,#fpHero) .profile-stats{font-size:13px;color:var(--muted);gap:16px}
 .mx-ico{width:36px;height:36px;font-size:18px;background:#8884;color:var(--text)}
 .mx-title{font-size:13px;padding:4px 12px}
-#mxLinks{top:52px;left:calc(50% + 72px);font-size:13px;z-index:3}
-#giftCoverRow .gift-orb{width:40px;height:40px;margin:-20px}
-#giftCoverRow .gift-emoji{font-size:22px!important}
+:is(#mxLinks,.fp-links){top:52px;left:calc(50% + 72px);font-size:13px;z-index:3}
+:is(#giftCoverRow,#fpGifts) .gift-orb{width:40px;height:40px;margin:-20px}
+:is(#giftCoverRow,#fpGifts) .gift-emoji{font-size:22px!important}
 #profileGiftsPanel{padding:20px 18px!important;margin-top:13px}
 </style>
 <script>
@@ -1303,7 +1303,7 @@ new MutationObserver(()=>{const a=$('missionTabTasks');if(!a||$('mxTab'))return;
 paint();setInterval(paint,1000);
 });
 </script>
-<style>#mxHero .mx-title-row{margin:2px 0 6px}</style>
+<style>:is(#mxHero,#fpHero) .mx-title-row{margin:2px 0 6px}</style>
 <!-- рекомендации дня -->
 <script>
 (function(){
@@ -1485,7 +1485,12 @@ document.querySelector('[data-tab="videos"]').addEventListener('click',()=>show(
 .fp-cover{height:130px;border-radius:20px;background:#26351b center/cover;margin-top:14px}
 .fp-ava{width:96px;height:96px;border-radius:50%;object-fit:cover;display:block;margin:-48px auto 8px;background:#26351b;border:4px solid var(--f,transparent);box-shadow:0 0 18px var(--f,transparent)}
 .fp-c{text-align:center}.fp-gifts{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:12px 0}
-.fp-count{cursor:pointer}
+#fpHero .fp-count{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;pointer-events:auto}
+#fpHero .fp-links{position:absolute;pointer-events:auto}
+#fpHero .profile-stats{display:flex}
+#fpGifts{position:absolute;inset:0;pointer-events:none}
+#fpGifts .gift-orb{position:absolute}
+#modalContent .gift-wall .gift-card{display:flex;flex-direction:column;align-items:center}
 .fp-sheet{position:fixed;inset:0;z-index:1300;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.25)}
 .fp-glass{width:min(560px,100%);max-height:80vh;overflow:auto;padding:18px 18px calc(24px + env(safe-area-inset-bottom));border-radius:30px 30px 0 0;background:rgba(245,246,250,.72);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);border:1px solid #fff;color:#111;font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif}
 .fp-head{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:18px}
@@ -1511,9 +1516,10 @@ async function snapshot(){
     bio:profileData.bio===defaultProfile.bio?'':cut(profileData.bio,200),avatar:await shrink(profileData.avatar,200),cover:await shrink(profileData.cover,600),
     title:t?t.textContent:'',tc:t?t.style.getPropertyValue('--f').trim():'',
     frame:a&&a.dataset.f?a.style.getPropertyValue('--f').trim():'',
-    pins:pinnedIds.map(id=>all().find(x=>x.id===id)).filter(x=>x&&(SOC.share||!userItems.some(u=>u.id===x.id))).map(x=>[x.cat,x.title]),
+    pins:pinnedIds.map(id=>all().find(x=>x.id===id)).filter(x=>x&&(SOC.share||!userItems.some(u=>u.id===x.id))).map(x=>[x.cat,x.title,x.level,x.id]),
     links:(typeof LINKS!=='undefined'?LINKS:[]).slice(0,10).map(l=>[cut(l.n,40),cut(l.u,300)]),
-    gifts:gifts('#profileGifts .gift-orb'),pinned:gifts('#giftCoverRow .gift-orb')};
+    gifts:gifts('#profileGifts .gift-orb'),pinned:gifts('#giftCoverRow .gift-orb'),pc:pinnedIds.length,
+    cards:[...document.querySelectorAll('#profileGifts .gift-card')].map(c=>{const o=c.querySelector('.gift-orb');return[o.textContent.trim(),o.style.getPropertyValue('--rarity').trim(),c.querySelector('.rarity-drop')?.textContent.trim()||'',c.classList.contains('pinned')?1:0]})};
 }
 let last='',busy=false,warned=false;
 async function push(loud){
@@ -1545,23 +1551,40 @@ function theoryWindow(u){
   o.onclick=e=>{if(e.target===o||e.target.closest('.fp-x'))o.remove()};
   document.body.append(o);
 }
+function fly(){
+  let start=null;
+  const step=t=>{const r=$('fpGifts');if(!r||!$('modal').classList.contains('open'))return;start??=t;
+    const k=[...r.children],still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+    k.forEach((g,i)=>{const a=(still?0:(t-start)/1800)+i*6.283/k.length;g.style.left=`calc(50% + ${Math.cos(a)*80}px)`;g.style.top=58+Math.sin(a)*50+'px';g.style.zIndex=2});
+    requestAnimationFrame(step)};
+  requestAnimationFrame(step);
+}
+function linksWindow(u,links){
+  const o=document.createElement('div');o.className='fp-sheet';
+  o.innerHTML=`<div class="fp-glass" role="dialog" aria-modal="true"><div class="fp-head"><b>Ссылки ${esc(socName(u))}</b><button class="fp-x" aria-label="Закрыть">✕</button></div>${links.map(l=>`<a class="fp-item" target="_blank" rel="noopener" href="${/^https?:/i.test(l[1])?esc(l[1]):'#'}">${esc(l[0])}</a>`).join('')||'<p>Ссылок пока нет.</p>'}</div>`;
+  o.onclick=e=>{if(e.target===o||e.target.closest('.fp-x'))o.remove()};
+  document.body.append(o);
+}
 function profile(u){
-  const p=(SOC.th[u]?.items||[]).find(x=>x&&x.id===PID)||{},n=theoriesOf(u).length,f=col(p.frame);
-  $('modalContent').innerHTML=`<div class="fp-cover"></div><img class="fp-ava" alt="Аватар" ${f?`style="--f:${f}"`:''}>
-  <div class="fp-c"><h3>${esc(SOC.prof[u]?.nick||socName(u))}</h3><div class="news-meta">${esc(socName(u))}</div>
-  <span class="mx-title" style="--f:${col(p.tc)||'#777'}">${esc(p.title||'без титула')}</span>
-  <p>${esc(p.bio||'Описание пока не добавлено.')}</p><div class="fp-gifts">${orbs(p.pinned)}</div>
-  <button class="btn secondary fp-count" ${n?'':'disabled'}>${n} ${plural(n)}</button>
-  <div class="news-meta">${(p.pins||[]).length} ЗАКРЕПЛЕНО</div></div>
-  <p class="meta">🔗 ССЫЛКИ</p>${(p.links||[]).map(l=>`<a class="news-item" style="display:block" target="_blank" rel="noopener" href="${/^https?:/i.test(l[1])?esc(l[1]):'#'}">${esc(l[0])}</a>`).join('')||'<p>Ссылок пока нет.</p>'}
-  <p class="meta">★ ЗАКРЕПЛЁННЫЕ ТЕОРИИ</p>${(p.pins||[]).slice(0,3).map(x=>`<div class="news-item"><div class="news-meta">${esc(x[0])}</div><b>${esc(x[1])}</b></div>`).join('')||'<p>Пока нет.</p>'}
-  <p class="meta">ПОДАРКИ</p><div class="fp-gifts">${orbs(p.gifts)||'Пока нет.'}</div>
+  const p=(SOC.th[u]?.items||[]).find(x=>x&&x.id===PID)||{},n=theoriesOf(u).length,f=col(p.frame),pins=(p.pins||[]).slice(0,3);
+  const cards=p.cards||(p.gifts||[]).map(g=>[g[0],g[1],'',0]);
+  $('modalContent').innerHTML=`<div class="profile-shell" style="margin-top:22px"><div class="profile-cover"></div>
+  <div id="fpHero"><div class="mx-ava" ${f?`data-f="1" style="--f:${f}"`:''}><img class="avatar" alt="Аватар"></div>
+  <div class="mx-line"><h3 class="profile-name">${esc(SOC.prof[u]?.nick||socName(u))}</h3></div>
+  <div class="mx-line mx-title-row"><span class="mx-title" style="--f:${col(p.tc)||'#777'}">${esc(p.title||'без титула')}</span></div>
+  <div class="mx-line"><span class="news-meta" style="font-size:15px;text-transform:none">${esc(socName(u))}</span><span class="profile-bio">${esc(p.bio||'')}</span></div>
+  <div class="profile-stats"><button class="fp-count"><b>${n}</b> ${plural(n)}</button><span><b>${Number(p.pc??pins.length)||0}</b> ЗАКРЕПЛЕНО</span></div>
+  <button class="fp-links">🔗 Ссылки</button><div id="fpGifts">${orbs(p.pinned)}</div></div>
+  <div class="profile-pins"><div class="profile-pins-head"><span>★ ЗАКРЕПЛЁННЫЕ ТЕОРИИ</span><span>MAX. 3</span></div><div class="pin-list">${pins.map((x,i)=>`<div class="pin-item" data-i="${i}"><small>${esc(x[0])} / PINNED</small><b>${esc(x[1])}</b><small>${esc(x[2]||'')}</small></div>`).join('')||'<div class="pin-empty">Пока нет.</div>'}</div></div></div>
+  <div class="community-panel gift-wall"><div class="kicker">COLLECTION</div><h3>Подарки</h3><div class="gift-grid">${cards.map(c=>`<div class="gift-card ${c[3]?'pinned':''}" style="--rarity:${col(c[1])||'#999'}">${orbs([c])}${c[2]?`<div class="rarity-drop" style="--rarity:${col(c[1])||'#999'};margin:8px 0">${esc(c[2])}</div>`:''}</div>`).join('')||'<p>Пока нет.</p>'}</div></div>
   ${p.id?'':'<p class="meta">Оформление друга ещё не пришло из базы.</p>'}`;
   const m=$('modalContent');
-  if(img(p.cover))m.querySelector('.fp-cover').style.backgroundImage=`url("${p.cover}")`;
-  m.querySelector('.fp-ava').src=img(p.avatar)||'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="37" r="18" fill="#b8ff38"/><path d="M15 100c2-25 16-37 35-37s33 12 35 37" fill="#b8ff38"/></svg>');
+  if(img(p.cover))m.querySelector('.profile-cover').style.backgroundImage=`url("${p.cover}")`;
+  m.querySelector('.avatar').src=img(p.avatar)||'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="37" r="18" fill="#b8ff38"/><path d="M15 100c2-25 16-37 35-37s33 12 35 37" fill="#b8ff38"/></svg>');
   m.querySelector('.fp-count').onclick=()=>theoryWindow(u);
-  $('modal').classList.add('open');
+  m.querySelector('.fp-links').onclick=()=>linksWindow(u,p.links||[]);
+  m.querySelectorAll('.pin-item').forEach(el=>el.onclick=()=>{const x=pins[el.dataset.i];if(all().some(t=>t.id===x[3]))openTheory(x[3])});
+  $('modal').classList.add('open');fly();
 }
 function addButtons(){
   document.querySelectorAll('#friendsLists button[onclick*="\'rm\'"]').forEach(x=>{
