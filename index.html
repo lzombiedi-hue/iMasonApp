@@ -1508,25 +1508,26 @@ const gifts=q=>[...document.querySelectorAll(q)].map(o=>[o.textContent.trim(),o.
 async function snapshot(){
   const t=document.querySelector('.mx-title'),a=document.querySelector('.mx-ava');
   return {id:PID,
-    bio:cut(profileData.bio,200),avatar:await shrink(profileData.avatar,200),cover:await shrink(profileData.cover,600),
+    bio:profileData.bio===defaultProfile.bio?'':cut(profileData.bio,200),avatar:await shrink(profileData.avatar,200),cover:await shrink(profileData.cover,600),
     title:t?t.textContent:'',tc:t?t.style.getPropertyValue('--f').trim():'',
     frame:a&&a.dataset.f?a.style.getPropertyValue('--f').trim():'',
     pins:pinnedIds.map(id=>all().find(x=>x.id===id)).filter(x=>x&&(SOC.share||!userItems.some(u=>u.id===x.id))).map(x=>[x.cat,x.title]),
+    links:(typeof LINKS!=='undefined'?LINKS:[]).slice(0,10).map(l=>[cut(l.n,40),cut(l.u,300)]),
     gifts:gifts('#profileGifts .gift-orb'),pinned:gifts('#giftCoverRow .gift-orb')};
 }
-let last='',busy=false;
+let last='',busy=false,warned=false;
 async function push(loud){
   if(!SOC.on||!SOC.prof[SOC.uid]||busy)return;
   busy=true;
   try{
     const uid=SOC.uid,old=(SOC.th[uid]?.items||[]),hasLocal=!!localStorage.getItem('conspiracy_profile');
-    const prof=hasLocal?await snapshot():old.find(x=>x.id===PID);
+    const prof=(!hasLocal&&old.find(x=>x.id===PID))||await snapshot();
     const mine=userItems.length?userItems.slice(0,30).map(t=>({id:t.id,cat:t.cat,title:t.title,desc:t.desc,body:t.body,status:t.status,source:t.source})):old.filter(x=>x.id!==PID);
     const items=[...(prof?[prof]:[]),...(SOC.share?mine:[])];
     const key=uid+JSON.stringify(items);
     if(!loud&&key===last)return;
     const {error}=await sb.from('shared_theories').upsert({user_id:uid,enabled:true,items,updated_at:new Date().toISOString()},{onConflict:'user_id'});
-    if(!error)last=key;else if(loud)toast('НЕ УДАЛОСЬ СОХРАНИТЬ ТЕОРИИ');else console.warn(error.message);
+    if(!error)last=key;else if(loud)toast('НЕ УДАЛОСЬ СОХРАНИТЬ ТЕОРИИ');else if(!warned){warned=true;toast('ПРОФИЛЬ НЕ СОХРАНЁН: '+error.message)}
   }finally{busy=false}
 }
 socPushTheories=()=>push(true);
@@ -1548,12 +1549,14 @@ function profile(u){
   const p=(SOC.th[u]?.items||[]).find(x=>x&&x.id===PID)||{},n=theoriesOf(u).length,f=col(p.frame);
   $('modalContent').innerHTML=`<div class="fp-cover"></div><img class="fp-ava" alt="Аватар" ${f?`style="--f:${f}"`:''}>
   <div class="fp-c"><h3>${esc(SOC.prof[u]?.nick||socName(u))}</h3><div class="news-meta">${esc(socName(u))}</div>
-  ${p.title?`<span class="mx-title" style="--f:${col(p.tc)||'#777'}">${esc(p.title)}</span>`:''}
-  <p>${esc(p.bio||'')}</p><div class="fp-gifts">${orbs(p.pinned)}</div>
-  <button class="btn secondary fp-count" ${n?'':'disabled'}>${n} ${plural(n)}</button></div>
-  ${p.pins?.length?`<p class="meta">★ ЗАКРЕПЛЁННЫЕ ТЕОРИИ</p>${p.pins.slice(0,3).map(x=>`<div class="news-item"><div class="news-meta">${esc(x[0])}</div><b>${esc(x[1])}</b></div>`).join('')}`:''}
-  ${p.gifts?.length?`<p class="meta">ПОДАРКИ</p><div class="fp-gifts">${orbs(p.gifts)}</div>`:''}
-  ${p.id?'':'<p class="meta">Друг ещё не открывал новую версию, поэтому оформление пока не загружено.</p>'}`;
+  <span class="mx-title" style="--f:${col(p.tc)||'#777'}">${esc(p.title||'без титула')}</span>
+  <p>${esc(p.bio||'Описание пока не добавлено.')}</p><div class="fp-gifts">${orbs(p.pinned)}</div>
+  <button class="btn secondary fp-count" ${n?'':'disabled'}>${n} ${plural(n)}</button>
+  <div class="news-meta">${(p.pins||[]).length} ЗАКРЕПЛЕНО</div></div>
+  <p class="meta">🔗 ССЫЛКИ</p>${(p.links||[]).map(l=>`<a class="news-item" style="display:block" target="_blank" rel="noopener" href="${/^https?:/i.test(l[1])?esc(l[1]):'#'}">${esc(l[0])}</a>`).join('')||'<p>Ссылок пока нет.</p>'}
+  <p class="meta">★ ЗАКРЕПЛЁННЫЕ ТЕОРИИ</p>${(p.pins||[]).slice(0,3).map(x=>`<div class="news-item"><div class="news-meta">${esc(x[0])}</div><b>${esc(x[1])}</b></div>`).join('')||'<p>Пока нет.</p>'}
+  <p class="meta">ПОДАРКИ</p><div class="fp-gifts">${orbs(p.gifts)||'Пока нет.'}</div>
+  ${p.id?'':'<p class="meta">Оформление друга ещё не пришло из базы.</p>'}`;
   const m=$('modalContent');
   if(img(p.cover))m.querySelector('.fp-cover').style.backgroundImage=`url("${p.cover}")`;
   m.querySelector('.fp-ava').src=img(p.avatar)||'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="37" r="18" fill="#b8ff38"/><path d="M15 100c2-25 16-37 35-37s33 12 35 37" fill="#b8ff38"/></svg>');
