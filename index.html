@@ -534,7 +534,7 @@ const SUPABASE_URL='https://zxvxdnvluirflgtixyus.supabase.co';
 const SUPABASE_ANON_KEY='sb_publishable_R6mWB1kOP9tH7-hrXXA1uw_HRtZJC4h';
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 const SOC={db:sb,uid:null,on:false,share:false,myun:'',first:true,out:{},prof:{},un:{},th:{},com:[],tl:[],cl:[],built:false,openTk:'',requests:[]};
-try{SOC.share=localStorage.getItem('conspiracy_share')==='1'}catch(e){}
+try{SOC.share=localStorage.getItem('conspiracy_share')!=='0'}catch(e){}
 const cut=(v,n)=>String(v==null?'':v).slice(0,n);
 const sid=v=>cut(v,80).replace(/[^\w-]/g,'_');
 const UN_RE=/^[a-z0-9_]{3,20}$/;
@@ -572,7 +572,7 @@ function socRender(){
  const req=SOC.requests, incoming=req.filter(r=>r.receiver_id===SOC.uid&&r.status==='pending'), outgoing=req.filter(r=>r.sender_id===SOC.uid&&r.status==='pending'), friends=req.filter(r=>r.status==='accepted'&&(r.sender_id===SOC.uid||r.receiver_id===SOC.uid));
  const friendIds=friends.map(r=>r.sender_id===SOC.uid?r.receiver_id:r.sender_id);
  SOC.out[SOC.uid]=Object.fromEntries(friendIds.map(id=>[id,true]));
- const row=(u,btn)=>`<div class="news-item" style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><b>${esc(socName(u))}</b>${SOC.prof[u]&&SOC.prof[u].username?`<div class="news-meta" style="margin:4px 0 0">${esc(SOC.prof[u].nick||'')}</div>`:''}</div><div>${btn}</div></div>`;
+ const row=(u,btn)=>`<div class="news-item" style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><b>${esc(socName(u))}</b>${SOC.prof[u]&&SOC.prof[u].username?`<div class="news-meta" style="margin:4px 0 0">${esc(jNick(u))}</div>`:''}</div><div>${btn}</div></div>`;
  const bt=(k,u,t)=>`<button class="btn secondary" onclick="socAct('${k}','${esc(u)}')">${t}</button>`;
  const sec=(t,a)=>a.length?`<div class="kicker" style="margin:18px 0 8px">${t} (${a.length})</div><div class="news-list">${a.join('')}</div>`:'';
  document.getElementById('friendsLists').innerHTML=
@@ -1545,7 +1545,7 @@ const gifts=q=>[...document.querySelectorAll(q)].map(o=>[o.textContent.trim(),o.
 async function snapshot(){
   const t=document.querySelector('.mx-title'),a=document.querySelector('.mx-ava');
   return {id:PID,
-    bio:profileData.bio===defaultProfile.bio?'':cut(profileData.bio,200),avatar:await shrink(profileData.avatar,200),cover:await shrink(profileData.cover,600),
+    nick:jReal(profileData.nickname),bio:profileData.bio===defaultProfile.bio?'':cut(profileData.bio,200),avatar:await shrink(profileData.avatar,200),cover:await shrink(profileData.cover,600),
     title:t?t.textContent:'',tc:t?t.style.getPropertyValue('--f').trim():'',
     frame:a&&a.dataset.f?a.style.getPropertyValue('--f').trim():'',
     pins:pinnedIds.map(id=>all().find(x=>x.id===id)).filter(x=>x&&(SOC.share||!userItems.some(u=>u.id===x.id))).map(x=>[x.cat,x.title,x.level,x.id]),
@@ -1602,7 +1602,7 @@ function profile(u){
   const cards=p.cards||(p.gifts||[]).map(g=>[g[0],g[1],'',0]);
   $('modalContent').innerHTML=`<div class="profile-shell" style="margin-top:22px"><div class="profile-cover"></div>
   <div id="fpHero"><div class="mx-ava" ${f?`data-f="1" style="--f:${f}"`:''}><img class="avatar" alt="Аватар"></div>
-  <div class="mx-line"><h3 class="profile-name">${esc(SOC.prof[u]?.nick||socName(u))}</h3></div>
+  <div class="mx-line"><h3 class="profile-name">${esc(jNick(u))}</h3></div>
   <div class="mx-line mx-title-row"><span class="mx-title" style="--f:${col(p.tc)||'#777'}">${esc(p.title||'без титула')}</span></div>
   <div class="mx-line"><span class="news-meta" style="font-size:15px;text-transform:none">${esc(socName(u))}</span><span class="profile-bio">${esc(p.bio||'')}</span></div>
   <div class="profile-stats"><button class="fp-count"><b>${n}</b> ${plural(n)}</button><span><b>${Number(p.pc??pins.length)||0}</b> ЗАКРЕПЛЕНО</span></div>
@@ -1664,6 +1664,94 @@ document.addEventListener('click',e=>{
  w.onclick=ev=>{ev.stopPropagation();if(ev.target===w||ev.target.tagName==='BUTTON')w.remove()};
  document.body.append(w);
 },true);
+})();
+</script>
+
+<style>
+#jl{position:fixed;inset:0;z-index:2147483000;pointer-events:none;overflow:hidden}
+.jy{position:absolute;left:0;top:0;pointer-events:auto;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.jy>div{animation:jw 2.8s ease-in-out infinite;position:relative}
+.jy.drag>div{animation-duration:.5s}
+@keyframes jw{0%,100%{transform:scale(1,1) rotate(0)}25%{transform:scale(1.07,.93) rotate(-2deg)}50%{transform:scale(.95,1.06) rotate(0)}75%{transform:scale(1.04,.97) rotate(2deg)}}
+.jh{width:76px;height:70px}
+.jh svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 6px 10px #0007)}
+.jh .ja{position:absolute;left:22px;top:17px}
+.ja{flex:none;width:32px;height:32px;border-radius:50%;object-fit:cover;border:1.5px solid #fffa;background:#26301d;color:#b8ff38;display:flex;align-items:center;justify-content:center;font:700 15px system-ui;-webkit-user-drag:none;pointer-events:none}
+.jp{display:flex;gap:9px;align-items:center;width:max-content;max-width:210px;padding:7px 18px 7px 7px;border-radius:999px;color:#fff;background:linear-gradient(160deg,#d8ff9a55,#8fbf4a2e 45%,#ffffff1f);border:1px solid #ffffff59;box-shadow:inset 0 3px 8px #ffffff40,inset 0 -5px 10px #b8ff3830,0 8px 18px #0006;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+.jp .ja{width:42px;height:42px}
+.jp span{min-width:0;display:flex;flex-direction:column;font:12px/1.25 system-ui,sans-serif;text-shadow:0 1px 3px #000a;overflow-wrap:anywhere}
+.jp small{opacity:.65;font-size:10px}
+.jp i{font-style:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+</style>
+<script>
+const jReal=v=>{v=String(v||'').trim();return /^(без ника|unknown user)?$/i.test(v)?'':v.slice(0,30)};
+const jPid=u=>(SOC.th[u]?.items||[]).find(x=>x&&x.id==='__profile')||{};
+function jNick(u){return jReal(jPid(u).nick)||jReal(SOC.prof[u]?.nick)||SOC.prof[u]?.username||'Без ника'}
+(()=>{
+const layer=document.createElement('div');layer.id='jl';document.body.append(layer);
+const items=new Map(),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let born=null,box=null,theory='',sentNick='';
+const canon=(k,u)=>k.startsWith('u_')?'f_'+sid(u.slice(0,12))+'_'+k.slice(2):k;
+function face(u){
+ const a=u===SOC.uid?profileData.avatar:jPid(u).avatar;
+ return /^(data:image\/|https:)/.test(a||'')?`<img class="ja" src="${esc(a)}" alt="">`:`<span class="ja">${esc([...jNick(u)][0].toUpperCase())}</span>`;
+}
+const heart=u=>`<div class="jh"><svg viewBox="0 0 100 92"><path d="M50 88C22 68 3 50 3 29 3 13 15 3 28 3c10 0 18 6 22 14C54 9 62 3 72 3c13 0 25 10 25 26 0 21-19 39-47 59Z" fill="#ff4f6d" fill-opacity=".5" stroke="#ffd0d8" stroke-opacity=".75" stroke-width="2"/><ellipse cx="25" cy="20" rx="12" ry="7" fill="#fff" opacity=".45" transform="rotate(-30 25 20)"/></svg>${face(u)}</div>`;
+const pill=c=>{const n=SOC.prof[c.user_id]?.username;return `<div class="jp">${face(c.user_id)}<span><b>${esc(jNick(c.user_id))}</b>${n?`<small>@${esc(n)}</small>`:''}<i>${esc(c.text)}</i></span></div>`};
+function drop(){items.forEach(j=>j.el.remove());items.clear()}
+function make(key,html,mine){
+ const el=document.createElement('div');el.className='jy';el.innerHTML=html;layer.append(el);
+ el.firstChild.style.animationDelay=-Math.random()*3+'s';
+ const w=el.offsetWidth,h=el.offsetHeight,W=Math.max(1,box.width-w),H=Math.max(1,box.height-h);
+ const j={el,w,h,mine,html,x:box.left+Math.random()*W,y:box.top+Math.random()*H,vx:(Math.random()-.5)*.6,vy:(Math.random()-.5)*.6,t:Math.random()*6.28,drag:false,fly:null};
+ if(!mine){j.x=box.left+(Math.random()<.5?0:W);j.hold=0}
+ if(born&&mine&&key[0]===born.type&&Date.now()-born.at<8000){j.fly={x:born.x-w/2,y:born.y-h/2,tx:j.x,ty:j.y,at:performance.now()};j.x=j.fly.x;j.y=j.fly.y;born=null}
+ let dx,dy,px,py;
+ el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);j.drag=true;j.fly=null;el.classList.add('drag');dx=e.clientX-j.x;dy=e.clientY-j.y;px=e.clientX;py=e.clientY};
+ el.onpointermove=e=>{if(!j.drag)return;j.x=e.clientX-dx;j.y=e.clientY-dy;j.vx=(e.clientX-px)*.4;j.vy=(e.clientY-py)*.4;px=e.clientX;py=e.clientY};
+ el.onpointerup=el.onpointercancel=()=>{j.drag=false;j.hold=performance.now()+4000;el.classList.remove('drag')};
+ items.set(key,j);
+}
+function sync(){
+ const n=jReal(profileData.nickname);
+ if(SOC.on&&SOC.prof[SOC.uid]&&n&&n!==sentNick){sentNick=n;if(SOC.prof[SOC.uid].nick!==n){SOC.prof[SOC.uid].nick=n;socPushProfile()}}
+ const m=document.getElementById('modal');
+ if(!SOC.on||!m.classList.contains('open')||!document.getElementById('socBox')){theory='';drop();return}
+ const r=document.getElementById('modalContent').getBoundingClientRect();
+ const l=Math.max(6,r.left),t=Math.max(6,r.top),R=Math.min(innerWidth-6,r.right),B=Math.min(innerHeight-6,r.bottom);
+ box={left:l,top:t,width:R-l,height:B-t};
+ if(theory!==SOC.openTk){theory=SOC.openTk;drop()}
+ const key=canon(theory,SOC.uid),who=new Set([SOC.uid,...socFriends()]);
+ const here=a=>who.has(a.user_id)&&canon(a.theory_key,a.user_id)===key;
+ const want=new Map();
+ SOC.tl.filter(here).slice(0,12).forEach(a=>want.set('L'+a.user_id,[heart(a.user_id),a.user_id]));
+ SOC.com.filter(here).slice(-8).forEach(c=>want.set('C'+c.id,[pill(c),c.user_id]));
+ items.forEach((j,k)=>{if(!want.has(k)||want.get(k)[0]!==j.html){j.el.remove();items.delete(k)}});
+ want.forEach(([html,u],k)=>{if(!items.has(k))make(k,html,u===SOC.uid)});
+}
+function tick(now){
+ if(box)items.forEach(j=>{
+  const X=box.left+Math.max(0,box.width-j.w),Y=box.top+Math.max(0,box.height-j.h);
+  if(j.fly){const f=j.fly,p=Math.min(1,(now-f.at)/1100),e=1-Math.pow(1-p,3);j.x=f.x+(f.tx-f.x)*e;j.y=f.y+(f.ty-f.y)*e-Math.sin(p*Math.PI)*60;if(p===1)j.fly=null}
+  else if(!j.drag&&!calm){
+   if(!j.mine&&now>(j.hold||0)){j.t+=.004;const tx=box.left+(box.width-j.w)*(.5+.5*Math.cos(j.t)),ty=box.top+(box.height-j.h)*(.5+.5*Math.sin(j.t));j.x+=(tx-j.x)*.02;j.y+=(ty-j.y)*.02}
+   else{j.x+=j.vx;j.y+=j.vy;j.vx*=.98;j.vy*=.98;if(Math.hypot(j.vx,j.vy)<.3){j.vx+=(Math.random()-.5)*.12;j.vy+=(Math.random()-.5)*.12}}
+  }
+  if(!j.fly){if(j.x<box.left||j.x>X){j.x=Math.min(X,Math.max(box.left,j.x));j.vx*=-.8}if(j.y<box.top||j.y>Y){j.y=Math.min(Y,Math.max(box.top,j.y));j.vy*=-.8}}
+  j.el.style.transform=`translate3d(${j.x}px,${j.y}px,0)`;
+ });
+ requestAnimationFrame(tick);
+}
+const act=socAct;
+socAct=async function(k,u){
+ const liked=k==='tlike'&&SOC.tl.some(a=>a.theory_key===u&&a.user_id===SOC.uid);
+ if((k==='tlike'&&!liked)||(k==='csend'&&document.getElementById('cmText')?.value.trim())){
+  const b=document.querySelector(`#socBox [onclick^="socAct('${k}'"]`)?.getBoundingClientRect();
+  if(b)born={type:k==='tlike'?'L':'C',x:b.left+b.width/2,y:b.top+b.height/2,at:Date.now()};
+ }
+ await act(k,u);sync();
+};
+setInterval(sync,500);requestAnimationFrame(tick);
 })();
 </script>
 </body>
