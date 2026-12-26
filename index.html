@@ -1053,10 +1053,10 @@ const missions=[
 {id:'m6',text:'Найди любые теории через поиск два раза.',gift:'👼',rarity:'epic',kind:'search2'},
 {id:'m7',text:'Открывай MasonApp два дня подряд.',gift:'🍬',rarity:'legendary',kind:'streak2'},
 {id:'m8',text:'Открой и отметь прочитанными все новости в ленте.',gift:'🤮',rarity:'mythic',kind:'newsall'},
-{id:'m9',text:'Поделись ссылкой на MasonApp в Telegram. Для автоматического подтверждения перехода друга нужна поддержка бота.',gift:'✡️',rarity:'legendary',kind:'referral'},
+{id:'m9',text:'Поделись ссылкой на MasonApp в Telegram.',gift:'✡️',rarity:'legendary',kind:'referral'},
 {id:'m10',text:'Выполни любые четыре задания.',gift:'🎀',rarity:'epic',kind:'four'},
 {id:'m11',text:'Добавь три теории в избранное.',gift:'🧿',rarity:'epic',kind:'favorites3'},
-{id:'m12',text:'Проголосуй в одном опросе.',gift:'👑',rarity:'epic',kind:'vote'},
+{id:'m12',text:'Измени акцент приложения четыре раза.',gift:'👑',rarity:'epic',kind:'accent4'},
 {id:'m13',text:'Добавь описание в профиль и сохрани изменения.',gift:'🪅',rarity:'epic',kind:'bio'},
 {id:'m14',text:'Добавь хотя бы одну личную ссылку в профиль.',gift:'✝️',rarity:'mythic',kind:'link'},
 {id:'m15',text:'Прочитай пять разных теорий.',gift:'☮️',rarity:'mythic',kind:'read5'},
@@ -1089,7 +1089,7 @@ function condition(id){
  case 'm9':return (state.referrals||0)>0;
  case 'm10':return state.completed.length>=4;
  case 'm11':return fav.length>=3;
- case 'm12':return !!state.voted;
+ case 'm12':return (state.accentChanges||0)>=4;
  case 'm13':return !!state.bio;
  case 'm14':return !!state.link;
  case 'm16':return fav.length>=5;
@@ -1113,7 +1113,7 @@ function renderMissionList(){
  const host=$('missionList');if(!host)return;
  host.innerHTML=missions.map(m=>{
  const done=state.owned.includes(m.id),ready=condition(m.id),locked=state.completed.length>0&&state.lastClaimDay===today();
- return `<div class="mission-row ${done?'done':''}"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><b>${escG(m.text)}</b><span class="gift-orb" style="--rarity:${rarity[m.rarity].color}"><span class="gift-emoji">${m.gift}</span></span></div><div class="rarity-drop" style="--rarity:${rarity[m.rarity].color};margin-top:8px">${rarity[m.rarity].label}</div><div><button class="btn ${done?'secondary':''}" ${done||!ready||locked?'disabled':''} onclick="masonClaim('${m.id}')">${done?'ПОЛУЧЕНО':ready?'ЗАБРАТЬ ПОДАРОК':locked?'СЛЕДУЮЩЕЕ ЗАДАНИЕ — ЗАВТРА':'ВЫПОЛНИ ЗАДАНИЕ'}</button>${m.kind==='referral'?'<a class="gift-pin-btn" href="https://t.me/iMasonApp" target="_blank" rel="noopener">ОТКРЫТЬ БОТА</a>':''}</div></div>`
+ return `<div class="mission-row ${done?'done':''}"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><b>${escG(m.text)}</b><span class="gift-orb" style="--rarity:${rarity[m.rarity].color}"><span class="gift-emoji">${m.gift}</span></span></div><div class="rarity-drop" style="--rarity:${rarity[m.rarity].color};margin-top:8px">${rarity[m.rarity].label}</div><div><button class="btn ${done?'secondary':''}" ${done||!ready||locked?'disabled':''} onclick="masonClaim('${m.id}')">${done?'ПОЛУЧЕНО':ready?'ЗАБРАТЬ ПОДАРОК':locked?'СЛЕДУЮЩЕЕ ЗАДАНИЕ — ЗАВТРА':'ВЫПОЛНИ ЗАДАНИЕ'}</button>${m.kind==='referral'?'<button type="button" class="gift-pin-btn" onclick="masonShare()">ПОДЕЛИТЬСЯ ССЫЛКОЙ</button>':''}</div></div>`
  }).join('');
 }
 function renderRarities(){
@@ -1146,6 +1146,16 @@ async function loadCloudGifts(){
 }
 function renderAll(){renderMissionList();renderRarities();renderGifts()}
 window.masonClaim=grant;
+window.masonShare=()=>{
+ const url='https://t.me/share/url?url='+encodeURIComponent('https://t.me/iMasonApp')+'&text='+encodeURIComponent('Заходи в MasonApp!');
+ // сначала засчитываем: Telegram может свернуть приложение при открытии окна
+ state.referrals=1;save();
+ if(!state.owned.includes('m9'))grant('m9');
+ renderAll();
+ const tg=window.Telegram&&Telegram.WebApp;
+ if(tg&&tg.openTelegramLink&&tg.platform!=='unknown')tg.openTelegramLink(url);
+ else window.open(url,'_blank','noopener');
+};
 window.masonPin=id=>{if(!state.owned.includes(id))return;state.pinned=state.pinned.includes(id)?state.pinned.filter(x=>x!==id):[...state.pinned,id];save();renderGifts();syncGifts();toast('КОЛЛЕКЦИЯ ОБНОВЛЕНА')};
 function openMissions(tab='tasks'){
  $('modalContent').innerHTML=`<div class="meta">MASONAPP / DAILY MISSIONS</div><h2>ЗАДАНИЯ<span class="acid">.</span></h2><p>Одно получение подарка в день. Выполняй условия внутри приложения — прогресс проверяется автоматически.</p><div class="mission-tabs"><button id="missionTabTasks" class="${tab==='tasks'?'active':''}" onclick="masonMissionTab('tasks')">ЗАДАНИЯ</button><button id="missionTabRare" class="${tab==='rare'?'active':''}" onclick="masonMissionTab('rare')">РЕДКОСТИ</button></div><div id="missionList" style="${tab==='tasks'?'':'display:none'}"></div><div id="rarityList" style="${tab==='rare'?'':'display:none'}"></div>`;
@@ -1168,7 +1178,7 @@ const oldEdit=window.openProfileEditor;
 if(typeof oldEdit==='function')window.openProfileEditor=function(){oldEdit.apply(this,arguments);const f=$('profileForm');if(f&&!f.dataset.missionBound){f.dataset.missionBound='1';f.addEventListener('submit',()=>{state.edited=true;const bio=f.elements.bio?.value||'';state.bio=!!bio.trim();save();setTimeout(renderAll,300)})}};
 const search=$('searchInput');if(search){let last='';const track=()=>{const q=search.value.trim().toLowerCase();if(q.length>1&&q!==last){last=q;if(!state.stats.searches.includes(q))state.stats.searches.push(q);save();renderAll()}};search.addEventListener('change',track);search.addEventListener('keydown',e=>{if(e.key==='Enter')track()})}
 document.addEventListener('click',e=>{const a=e.target.closest('a');if(a&&a.closest('#newsList')){const title=a.textContent.trim();if(title&&!state.stats.news.includes(title))state.stats.news.push(title);const count=$('newsList')?.querySelectorAll('a').length||0;if(count&&state.stats.news.length>=count)state.newsAll=true;save();renderAll()}});
-document.addEventListener('click',e=>{if(e.target.closest('.poll-option')){state.voted=true;save();renderAll()}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-color]');if(!b||b.dataset.color===(localStorage.getItem('conspiracy_color')||'green'))return;state.accentChanges=(state.accentChanges||0)+1;save();renderAll()},true);
 const oldSaveProfile=window.saveProfile;if(typeof oldSaveProfile==='function')window.saveProfile=function(){const r=oldSaveProfile.apply(this,arguments);state.edited=true;state.bio=!!(window.profileData?.bio);save();renderAll();return r};
 const oldToggleFav=window.toggleFav;if(typeof oldToggleFav==='function')window.toggleFav=function(id){const r=oldToggleFav.apply(this,arguments);renderAll();return r};
 const oldSocRefresh=window.socRefreshData;if(typeof oldSocRefresh==='function')window.socRefreshData=async function(){const r=await oldSocRefresh.apply(this,arguments);await loadCloudGifts();renderAll();return r};
