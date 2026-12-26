@@ -1911,10 +1911,10 @@ const ai0=aiLoad;aiLoad=function(){if(!CATS[activeCat])return ai0.apply(this,arg
 .dm-row{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap;align-items:center}.dm-row input[type=text],.dm-row input:not([type]){flex:1;min-width:0}
 .dm-box .wide{display:block;width:100%;margin:8px 0;text-align:left}
 .dm-box .dot{width:36px;height:36px;padding:0;border-radius:50%;border:2px solid #fff}.dm-box .on{outline:3px solid #007aff}
-.dm-card{position:relative;overflow:hidden;display:block;width:82%;margin:8px 0;border-radius:26px;padding:0;text-align:left;border:1px solid #fff;min-height:130px}
+.dm-card{position:relative;overflow:hidden;display:block;width:82%;margin:8px 0;border-radius:26px;padding:0;text-align:left;border:1px solid #fff;min-height:190px}
 .dm-box button.dm-card{padding:0}
-.dm-card i{position:absolute;font-style:normal;font-size:24px;opacity:.85;animation:dmfly 6s ease-in-out infinite alternate}
-.dm-card span{position:relative;display:block;margin:14px;padding:12px;border-radius:18px;background:#ffffffb8;backdrop-filter:blur(8px);color:#111;overflow-wrap:anywhere}
+.dm-card i{position:absolute;font-style:normal;font-size:36px;line-height:1;filter:drop-shadow(0 2px 4px #0008);animation:dmfly 6s ease-in-out infinite alternate}
+.dm-card span{position:relative;display:block;margin:52px 22px;padding:12px;border-radius:18px;background:#ffffffc7;backdrop-filter:blur(3px);color:#111;overflow-wrap:anywhere}
 .dm-card small{display:block}.dm-me{margin-left:auto}
 .dm-msg{width:fit-content;max-width:82%;margin:6px 0;padding:9px 14px;border-radius:20px;background:#e9e9eb;overflow-wrap:anywhere}.dm-msg.dm-me{background:#007aff;color:#fff}
 .dm-fab,.dm-box{background:#1c1c1ee6;color:#f5f5f7;border-color:#ffffff2e;color-scheme:dark}
@@ -1925,6 +1925,8 @@ const ai0=aiLoad;aiLoad=function(){if(!CATS[activeCat])return ai0.apply(this,arg
 body.light .dm-fab,body.light .dm-box{background:#fffffff2;color:#111;border-color:#fff;color-scheme:light}
 body.light .dm-box button:not(.blue,.dot,.dm-card),body.light .dm-box input{color:#111;background:#0000000d}
 body.light .dm-msg:not(.dm-me){background:#e9e9eb;color:#111}
+.dm-badge{position:absolute;top:-6px;right:-6px;min-width:22px;height:22px;padding:0 6px;box-sizing:border-box;border-radius:11px;background:#ff3b30;color:#fff;font:700 13px/22px system-ui}
+.dm-badge[hidden]{display:none}
 @keyframes dmfly{to{transform:translate(18px,-22px) rotate(20deg)}}
 @media(prefers-reduced-motion:reduce){.dm-card i{animation:none}}
 </style>
@@ -1941,10 +1943,25 @@ function sheet(title){
 }
 function card(th,emoji,color){
   const c=el('button','dm-card');c.style.background=okColor(color);
-  for(let i=0;i<10;i++){const s=el('i','',emoji||'✨');s.style.cssText=`left:${(i*37+5)%90}%;top:${(i*53+8)%78}%;animation-delay:-${i*.7}s`;c.append(s)}
+  for(let i=0;i<10;i++){const s=el('i','',emoji||'✨');s.style.cssText=`left:${[3,23,43,63,83,8,28,48,68,85][i]}%;top:${i<5?4+i%2*6:72+i%2*6}%;animation-delay:-${i*.7}s`;c.append(s)}
   const s=el('span');s.append(el('b','',th.title),el('small','',th.desc||''));c.append(s);
   c.onclick=()=>{const b=sheet(th.title),p=el('p','',th.body||th.desc||'');p.style.whiteSpace='pre-wrap';b.append(p)};
   return c;
+}
+const seenKey=()=>'mason_dm_seen_'+SOC.uid;
+const mem={};
+function seen(){try{return {...JSON.parse(localStorage.getItem(seenKey())||'{}'),...mem[SOC.uid]}}catch(e){return {...mem[SOC.uid]}}}
+function markSeen(u,id){const v=seen();if(!(id>(v[u]||0)))return;v[u]=id;mem[SOC.uid]=v;try{localStorage.setItem(seenKey(),JSON.stringify(v))}catch(e){}refresh()}
+let unread={};
+async function refresh(){
+  let n={};
+  if(SOC.on){
+    const {data,error}=await sb.from('messages').select('id,from_id').eq('to_id',SOC.uid).order('id',{ascending:false}).limit(200);
+    if(error)return;
+    const v=seen();data.forEach(m=>{if(m.id>(v[m.from_id]||0))n[m.from_id]=(n[m.from_id]||0)+1});
+  }
+  unread=n;const total=Object.values(n).reduce((a,b)=>a+b,0);
+  badge.textContent=total>99?'99+':total;badge.hidden=!total;
 }
 async function send(to,data){
   const {error}=await sb.from('messages').insert({from_id:SOC.uid,to_id:to,...data});
@@ -1977,6 +1994,7 @@ async function chat(u){
     const me=SOC.uid;
     const {data,error}=await sb.from('messages').select('*').or(`and(from_id.eq.${me},to_id.eq.${u}),and(from_id.eq.${u},to_id.eq.${me})`).order('created_at',{ascending:false}).limit(60);
     if(error){list.textContent='Не удалось загрузить. Проверь, что таблица messages создана.';return}
+    if(!document.hidden&&list.isConnected){const inc=data.filter(m=>m.from_id===u).map(m=>m.id);if(inc.length)markSeen(u,Math.max(...inc))}
     const sig=data.map(m=>m.id).join();if(sig===last)return;last=sig;
     list.replaceChildren(...data.reverse().map(m=>{const n=m.theory?card(m.theory,m.emoji,m.color):el('div','dm-msg',m.text);if(m.from_id===me)n.classList.add('dm-me');return n}));
     list.scrollTop=list.scrollHeight;
@@ -1987,13 +2005,15 @@ async function chat(u){
 const fab=el('button','dm-fab','💬');fab.setAttribute('aria-label','Личные сообщения');
 fab.onclick=async()=>{
   if(!SOC.on)return toast('СНАЧАЛА ВОЙДИ В АККАУНТ');
-  const b=sheet('Сообщения');
+  const b=sheet('Сообщения');await refresh();
   const {data}=await sb.from('messages').select('from_id').eq('to_id',SOC.uid).order('created_at',{ascending:false}).limit(100);
   const people=[...new Set([...(data||[]).map(m=>m.from_id),...socFriends()])];
   if(!people.length)b.append(el('p','','Добавь друга, чтобы начать переписку.'));
-  people.forEach(u=>{const k=el('button','wide',socName(u));k.onclick=()=>{b.parentNode.remove();chat(u)};b.append(k)});
+  people.forEach(u=>{const k=el('button','wide',socName(u)+(unread[u]?'  🔴 '+unread[u]:''));k.onclick=()=>{b.parentNode.remove();chat(u)};b.append(k)});
 };
+const badge=el('b','dm-badge');badge.hidden=true;fab.append(badge);
 document.body.append(fab);
+setInterval(()=>{if(!document.hidden)refresh()},5000);refresh();
 const prev=openTheory;
 openTheory=function(id){prev.apply(this,arguments);const t=all().find(x=>x.id===id);if(!t)return;
   const k=el('button','btn secondary','📤 ПОДЕЛИТЬСЯ');k.onclick=()=>share(t);document.getElementById('modalContent').append(k)};
