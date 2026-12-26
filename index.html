@@ -2028,5 +2028,36 @@ window.addEventListener('load',function(){
   if(!u.allows_write_to_pm&&tg.isVersionAtLeast('6.9'))tg.requestWriteAccess(function(ok){if(ok)save()});else save();
 });
 </script>
+<div id="gkSplash" role="dialog" aria-label="Добро пожаловать в MasonApp">
+<style>
+#gkSplash{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;background:radial-gradient(circle at 15% 15%,#7ae8a0,transparent 55%),radial-gradient(circle at 90% 85%,#34c759,transparent 55%),radial-gradient(circle at 85% 10%,#bef578,transparent 45%),#dff7e8;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",Roboto,sans-serif;transition:opacity .5s}
+#gkSplash.gk-out{opacity:0;pointer-events:none}
+#gkSplash .gk-card{width:100%;max-width:340px;box-sizing:border-box;padding:36px 24px 24px;text-align:center;border-radius:36px;background:rgba(255,255,255,.45);border:1px solid rgba(255,255,255,.9);box-shadow:0 20px 50px rgba(20,110,60,.25),inset 0 1px 0 #fff;-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);animation:gkCard .8s cubic-bezier(.2,.9,.3,1.2) both}
+#gkSplash .gk-icon{font-size:58px;line-height:1;margin-bottom:18px;animation:gkFly .8s .25s both}
+#gkSplash .gk-title{font-size:clamp(22px,7vw,27px);font-weight:800;line-height:1.2;color:#0d6e37;animation:gkFly .9s .5s cubic-bezier(.2,.8,.2,1) both}
+#gkSplash .gk-sub{margin-top:14px;font-size:16px;font-weight:500;color:#1e4830;animation:gkFly .9s .95s cubic-bezier(.2,.8,.2,1) both}
+#gkSplash button{margin-top:28px;width:100%;padding:15px;border-radius:999px;border:1px solid #fff;background:rgba(255,255,255,.65);color:#0d6e37;font-family:inherit;font-weight:600;font-size:17px;box-shadow:0 6px 18px rgba(20,110,60,.18);cursor:pointer;position:relative;overflow:hidden}
+#gkSplash button:active{transform:scale(.96)}
+#gkSplash button i{position:absolute;left:0;bottom:0;height:3px;width:100%;background:#34c759;transform-origin:left;animation:gkBar 5s linear both}
+@keyframes gkCard{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
+@keyframes gkFly{from{opacity:0;transform:translateY(40px);filter:blur(10px)}to{opacity:1;transform:none;filter:blur(0)}}
+@keyframes gkBar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media (prefers-reduced-motion:reduce){#gkSplash .gk-card,#gkSplash .gk-icon,#gkSplash .gk-title,#gkSplash .gk-sub{animation:none}}
+</style>
+<div class="gk-card">
+<div class="gk-icon">🪬</div>
+<div class="gk-title">Добро пожаловать<br>в MasonApp</div>
+<div class="gk-sub">приложение от GEKSSORAL</div>
+<button type="button">Пропустить<i></i></button>
+</div>
+</div>
+<script>
+(function(){
+var el=document.getElementById('gkSplash');
+function close(){if(!el)return;var x=el;el=null;x.classList.add('gk-out');setTimeout(function(){x.remove()},500)}
+el.querySelector('button').addEventListener('click',close);
+setTimeout(close,5000);
+})();
+</script>
 </body>
 </html> 
