@@ -1901,5 +1901,103 @@ document.getElementById('favNav')?.addEventListener('click',paintMine);
 const ai0=aiLoad;aiLoad=function(){if(!CATS[activeCat])return ai0.apply(this,arguments)};
 })();
 </script>
+<style>
+.dm-fab{position:fixed;right:14px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:1100;width:54px;height:54px;border-radius:50%;font-size:24px}
+.dm-fab,.dm-box{border:1px solid #fff;background:#ffffffd9;color:#111;backdrop-filter:blur(24px) saturate(1.8);-webkit-backdrop-filter:blur(24px) saturate(1.8);box-shadow:0 8px 30px #0003}
+.dm-sheet{position:fixed;inset:0;z-index:1350;display:flex;align-items:flex-end;justify-content:center;background:#0004}
+.dm-box{width:min(520px,100%);max-height:88dvh;overflow:auto;border-radius:30px 30px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));font:15px/1.4 -apple-system,system-ui}
+.dm-box button,.dm-box input{font:inherit;color:#111;border:0;border-radius:18px;padding:11px 14px;background:#0000000d}
+.dm-box .blue{background:#007aff;color:#fff;font-weight:600}
+.dm-row{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap;align-items:center}.dm-row input[type=text],.dm-row input:not([type]){flex:1;min-width:0}
+.dm-box .wide{display:block;width:100%;margin:8px 0;text-align:left}
+.dm-box .dot{width:36px;height:36px;padding:0;border-radius:50%;border:2px solid #fff}.dm-box .on{outline:3px solid #007aff}
+.dm-card{position:relative;overflow:hidden;display:block;width:82%;margin:8px 0;border-radius:26px;padding:0;text-align:left;border:1px solid #fff;min-height:130px}
+.dm-box button.dm-card{padding:0}
+.dm-card i{position:absolute;font-style:normal;font-size:24px;opacity:.85;animation:dmfly 6s ease-in-out infinite alternate}
+.dm-card span{position:relative;display:block;margin:14px;padding:12px;border-radius:18px;background:#ffffffb8;backdrop-filter:blur(8px);color:#111;overflow-wrap:anywhere}
+.dm-card small{display:block}.dm-me{margin-left:auto}
+.dm-msg{width:fit-content;max-width:82%;margin:6px 0;padding:9px 14px;border-radius:20px;background:#e9e9eb;overflow-wrap:anywhere}.dm-msg.dm-me{background:#007aff;color:#fff}
+.dm-fab,.dm-box{background:#1c1c1ee6;color:#f5f5f7;border-color:#ffffff2e;color-scheme:dark}
+.dm-box button,.dm-box input{color:#f5f5f7;background:#ffffff1a}
+.dm-box .blue{background:#007aff;color:#fff}
+.dm-msg{background:#3a3a3c;color:#f5f5f7}.dm-msg.dm-me{margin-left:auto;background:#007aff;color:#fff}
+.dm-box button.dm-card{color:#111}
+body.light .dm-fab,body.light .dm-box{background:#fffffff2;color:#111;border-color:#fff;color-scheme:light}
+body.light .dm-box button:not(.blue,.dot,.dm-card),body.light .dm-box input{color:#111;background:#0000000d}
+body.light .dm-msg:not(.dm-me){background:#e9e9eb;color:#111}
+@keyframes dmfly{to{transform:translate(18px,-22px) rotate(20deg)}}
+@media(prefers-reduced-motion:reduce){.dm-card i{animation:none}}
+</style>
+<script>
+(()=>{
+const RAINBOW='linear-gradient(135deg,#ff5f6d,#ffc371,#f9f871,#5ee7a0,#5bb8ff,#b58cff)';
+const COLORS=['#ffb3ba','#ffd6a5','#fdffb6','#caffbf','#a0c4ff','#bdb2ff','#1c1c3c'];
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+const okColor=c=>c==='rainbow'?RAINBOW:/^#[0-9a-f]{6}$/i.test(c)?c:COLORS[4];
+function sheet(title){
+  const o=el('div','dm-sheet'),b=el('div','dm-box'),h=el('div','dm-row'),x=el('button','','✕');
+  const t=el('b','',title);t.style.flex=1;x.onclick=()=>o.remove();h.append(t,x);b.append(h);o.append(b);
+  o.onclick=e=>{if(e.target===o)o.remove()};document.body.append(o);return b;
+}
+function card(th,emoji,color){
+  const c=el('button','dm-card');c.style.background=okColor(color);
+  for(let i=0;i<10;i++){const s=el('i','',emoji||'✨');s.style.cssText=`left:${(i*37+5)%90}%;top:${(i*53+8)%78}%;animation-delay:-${i*.7}s`;c.append(s)}
+  const s=el('span');s.append(el('b','',th.title),el('small','',th.desc||''));c.append(s);
+  c.onclick=()=>{const b=sheet(th.title),p=el('p','',th.body||th.desc||'');p.style.whiteSpace='pre-wrap';b.append(p)};
+  return c;
+}
+async function send(to,data){
+  const {error}=await sb.from('messages').insert({from_id:SOC.uid,to_id:to,...data});
+  if(error){console.warn(error.message);toast('НЕ ОТПРАВИЛОСЬ')}
+  return !error;
+}
+function share(t){
+  if(!SOC.on)return toast('СНАЧАЛА ВОЙДИ В АККАУНТ');
+  const th={title:t.title,desc:t.desc||'',body:t.body||''};
+  let emoji='👁️',color=COLORS[4];
+  const b=sheet('Выбор оформления'),view=el('div'),colors=el('div','dm-row'),em=el('div','dm-row');
+  const draw=()=>view.replaceChildren(card(th,emoji,color));
+  [...COLORS,'rainbow'].forEach(c=>{const d=el('button','dot');d.style.background=okColor(c);d.setAttribute('aria-label','Цвет '+c);
+    d.onclick=()=>{color=c;colors.querySelectorAll('.on').forEach(x=>x.classList.remove('on'));d.classList.add('on');draw()};colors.append(d)});
+  const pal=el('input');pal.type='color';pal.setAttribute('aria-label','Палитра');pal.oninput=()=>{color=pal.value;draw()};
+  colors.insertBefore(pal,colors.lastChild);
+  const inp=el('input');inp.placeholder='Эмодзи: нажми и выбери на клавиатуре';
+  inp.oninput=()=>{const g=window.Intl&&Intl.Segmenter?[...new Intl.Segmenter().segment(inp.value)].map(s=>s.segment):Array.from(inp.value);
+    const last=g.pop();if(last&&/\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(last)){emoji=last;inp.value=last;draw()}};
+  em.append(inp);b.append(view,el('b','','Цвет'),colors,el('b','','Эмодзи'),em,el('b','','Кому отправить'));
+  const fr=socFriends();if(!fr.length)b.append(el('p','','Сначала добавь друга во вкладке «друзья».'));
+  fr.forEach(u=>{const k=el('button','wide blue',socName(u));k.onclick=async()=>{k.disabled=true;if(await send(u,{theory:th,emoji,color})){b.parentNode.remove();toast('ОТПРАВЛЕНО')}else k.disabled=false};b.append(k)});
+  draw();
+}
+async function chat(u){
+  const b=sheet(socName(u)),list=el('div'),row=el('form','dm-row'),inp=el('input'),go=el('button','blue','↑');
+  list.style.cssText='height:52dvh;overflow:auto';inp.placeholder='Сообщение';inp.maxLength=1000;row.append(inp,go);b.append(list,row);
+  let last='';
+  const load=async()=>{
+    const me=SOC.uid;
+    const {data,error}=await sb.from('messages').select('*').or(`and(from_id.eq.${me},to_id.eq.${u}),and(from_id.eq.${u},to_id.eq.${me})`).order('created_at',{ascending:false}).limit(60);
+    if(error){list.textContent='Не удалось загрузить. Проверь, что таблица messages создана.';return}
+    const sig=data.map(m=>m.id).join();if(sig===last)return;last=sig;
+    list.replaceChildren(...data.reverse().map(m=>{const n=m.theory?card(m.theory,m.emoji,m.color):el('div','dm-msg',m.text);if(m.from_id===me)n.classList.add('dm-me');return n}));
+    list.scrollTop=list.scrollHeight;
+  };
+  row.onsubmit=async e=>{e.preventDefault();const v=inp.value.trim();if(!v)return;go.disabled=true;if(await send(u,{text:v})){inp.value='';await load()}go.disabled=false};
+  await load();const timer=setInterval(()=>{if(!list.isConnected)clearInterval(timer);else if(!document.hidden)load()},4000);
+}
+const fab=el('button','dm-fab','💬');fab.setAttribute('aria-label','Личные сообщения');
+fab.onclick=async()=>{
+  if(!SOC.on)return toast('СНАЧАЛА ВОЙДИ В АККАУНТ');
+  const b=sheet('Сообщения');
+  const {data}=await sb.from('messages').select('from_id').eq('to_id',SOC.uid).order('created_at',{ascending:false}).limit(100);
+  const people=[...new Set([...(data||[]).map(m=>m.from_id),...socFriends()])];
+  if(!people.length)b.append(el('p','','Добавь друга, чтобы начать переписку.'));
+  people.forEach(u=>{const k=el('button','wide',socName(u));k.onclick=()=>{b.parentNode.remove();chat(u)};b.append(k)});
+};
+document.body.append(fab);
+const prev=openTheory;
+openTheory=function(id){prev.apply(this,arguments);const t=all().find(x=>x.id===id);if(!t)return;
+  const k=el('button','btn secondary','📤 ПОДЕЛИТЬСЯ');k.onclick=()=>share(t);document.getElementById('modalContent').append(k)};
+})();
+</script>
 </body>
 </html> 
