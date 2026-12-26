@@ -1836,5 +1836,70 @@ document.getElementById('docForm').addEventListener('submit',async e=>{e.prevent
 <script>
 addEventListener('load',()=>{const t=localStorage.getItem('mx_start');if(t)document.querySelector(`.bottom-tab[data-tab="${t}"]`)?.click()});
 </script>
+<script>
+(()=>{
+const bar=document.querySelector('.filter[data-cat="SAVED"]'),grid=document.getElementById('theoryGrid'),input=document.getElementById('searchInput');
+if(!bar||!grid||!input)return;
+const svg=d=>'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:5px" aria-hidden="true">'+d+'</svg>';
+const KB=svg('<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>');
+const PP=svg('<circle cx="9" cy="8" r="3"/><path d="M3.5 19c.6-3.4 2.500-5 5.5-5s4.900 1.600 5.500 5M16 5.500a3 3 0 0 1 0 5.500M17 14.200c2 .5 3.100 2.100 3.500 4.800"/>');
+const CATS={MYLIKE:['♡\uFE0E Лайкнутое','tl',false,'ТЫ ПОКА НИЧЕГО НЕ ЛАЙКНУЛ(А)'],MYCOM:[KB+'Прокомментированное','com',false,'ТЫ ПОКА НИЧЕГО НЕ КОММЕНТИРОВАЛ(А)'],FRLIKE:[PP+'Лайкнутое друзьями','tl',true,'ДРУЗЬЯ ПОКА НИЧЕГО НЕ ЛАЙКНУЛИ'],FRCOM:[PP+'Прокомментированное друзьями','com',true,'ДРУЗЬЯ ПОКА НИЧЕГО НЕ КОММЕНТИРОВАЛИ']};
+let after=bar;
+Object.entries(CATS).forEach(([k,c])=>{const b=document.createElement('button');b.className='filter';b.dataset.cat=k;b.innerHTML=c[0];after.after(b);after=b;
+ b.onclick=()=>{activeCat=k;document.querySelectorAll('.filter').forEach(x=>x.classList.toggle('active',x===b));render()}});
+const KEY='mx_seen_theories';
+let cache={};try{cache=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+const keep=t=>{delete cache[t.id];cache[t.id]=t;Object.keys(cache).slice(0,-300).forEach(i=>delete cache[i]);try{localStorage.setItem(KEY,JSON.stringify(cache))}catch(e){}};
+const canon=(k,u)=>String(k).startsWith('u_')?'f_'+sid(u.slice(0,12))+'_'+String(k).slice(2):String(k);
+const keyOf=t=>canon(tkey(t),SOC.uid);
+const asked=new Set(),found=new Map();
+function pool(){
+ const m=new Map(),add=t=>{const k=keyOf(t);if(!m.has(k))m.set(k,t)};
+ all().forEach(add);
+ Object.entries(SOC.th).forEach(([u,d])=>{if(!d||(u!==SOC.uid&&d.on===false))return;(d.items||[]).forEach(it=>{if(!it||!it.title||it.id==='__profile')return;
+  add({id:'f_'+sid(u.slice(0,12))+'_'+sid(it.id),cat:AI_CATS.includes(it.cat)?it.cat:'MYSTERY',title:cut(it.title,90),level:'USER FILE',date:'ОТ: '+socName(u),desc:cut(it.desc,250),body:cut(it.body,1500),status:cut(it.status,300)||'Пользовательская гипотеза.',source:cut(it.source,180)||'Источник не указан.'})})});
+ Object.values(cache).forEach(add);found.forEach(add);
+ return m;
+}
+async function fetchWiki(keys){
+ const ids=keys.filter(k=>/^rec_\d+$/.test(k)&&!asked.has(k)).slice(0,20);if(!ids.length)return;
+ ids.forEach(k=>asked.add(k));
+ try{const j=await(await fetch('https://ru.wikipedia.org/w/api.php?action=query&format=json&origin=*&prop=extracts&exintro=1&explaintext=1&exlimit=max&pageids='+ids.map(k=>k.slice(4)).join('|'))).json();
+  Object.values(j.query?.pages||{}).forEach(p=>{const x=String(p.extract||'').replace(/\s+/g,' ').trim();if(!x)return;
+   const t={id:'rec_'+p.pageid,cat:'MYSTERY',title:p.title,level:'REFERENCE LEAD',date:'WIKIPEDIA',desc:x.slice(0,220),body:x.slice(0,900),status:'Справочный материал. Наличие статьи не доказывает теорию.',source:'https://ru.wikipedia.org/?curid='+p.pageid};found.set(t.id,t);keep(t)});
+  render();
+ }catch(e){ids.forEach(k=>asked.delete(k))}
+}
+let shown=new Map();
+function paintMine(){
+ const c=CATS[activeCat],hide=!!c;
+ ['aiFeed','aiSentinel'].forEach(i=>{const e=document.getElementById(i);if(e)e.style.display=hide?'none':''});
+ if(!c)return;
+ const empty=s=>grid.innerHTML='<div class="empty">'+s+'</div>';
+ if(!SOC.on)return empty('ВОЙДИ В АККАУНТ, ЧТОБЫ УВИДЕТЬ ЭТУ КАТЕГОРИЮ');
+ const who=new Set(c[2]?socFriends():[SOC.uid]);
+ const keys=[...new Set(SOC[c[1]].filter(a=>who.has(a.user_id)).map(a=>canon(a.theory_key,a.user_id)).reverse())];
+ const p=pool(),q=input.value.toLowerCase().trim();
+ const list=keys.map(k=>p.get(k)).filter(t=>t&&`${t.title} ${t.desc} ${t.cat}`.toLowerCase().includes(q));
+ shown=new Map(list.map(t=>[t.id,t]));
+ fetchWiki(keys.filter(k=>!p.has(k)));
+ if(!list.length)return empty(q?'НИЧЕГО НЕ НАЙДЕНО':c[3]);
+ grid.innerHTML=list.map(t=>`<article class="card" data-mx="${esc(t.id)}"><div class="card-top"><span class="tag">${esc(t.cat)}</span><button class="fav ${saved.includes(t.id)?'saved':''}" aria-label="В избранное">${saved.includes(t.id)?'★':'☆'}</button></div><h3>${esc(t.title)}</h3><p>${esc(t.desc)}</p><div class="card-bottom"><span>${esc(t.date)}</span><span class="arrow">↗</span></div></article>`).join('');
+}
+grid.addEventListener('click',e=>{
+ const card=e.target.closest('[data-mx]'),t=card&&shown.get(card.dataset.mx);if(!t)return;
+ if(e.target.closest('.fav')){keep(t);toggleFav(t.id);return}
+ const temp=!all().some(x=>x.id===t.id);if(temp)aiItems.push(t);
+ openTheory(t.id);
+ if(temp){const i=aiItems.indexOf(t);if(i>-1)aiItems.splice(i,1)}
+});
+const open0=openTheory;openTheory=function(id){const t=all().find(x=>x.id===id);if(t&&!String(id).startsWith('f_'))keep(t);return open0.apply(this,arguments)};
+const render0=render;render=function(){render0.apply(this,arguments);paintMine()};
+input.addEventListener('input',paintMine);
+document.querySelectorAll('.filter').forEach(b=>b.addEventListener('click',paintMine));
+document.getElementById('favNav')?.addEventListener('click',paintMine);
+const ai0=aiLoad;aiLoad=function(){if(!CATS[activeCat])return ai0.apply(this,arguments)};
+})();
+</script>
 </body>
 </html> 
