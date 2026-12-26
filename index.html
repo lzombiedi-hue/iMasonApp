@@ -2019,5 +2019,14 @@ openTheory=function(id){prev.apply(this,arguments);const t=all().find(x=>x.id===
   const k=el('button','btn secondary','📤 ПОДЕЛИТЬСЯ');k.onclick=()=>share(t);document.getElementById('modalContent').append(k)};
 })();
 </script>
+<script>
+// Подписка на рассылку бота
+window.addEventListener('load',function(){
+  var tg=window.Telegram&&Telegram.WebApp, u=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user;
+  if(!u)return;
+  function save(){fetch('https://zxvxdnvluirflgtixyus.supabase.co/rest/v1/rpc/tg_subscribe',{method:'POST',headers:{apikey:'sb_publishable_R6mWB1kOP9tH7-hrXXA1uw_HRtZJC4h',Authorization:'Bearer sb_publishable_R6mWB1kOP9tH7-hrXXA1uw_HRtZJC4h','Content-Type':'application/json'},body:JSON.stringify({p_chat_id:u.id})}).catch(function(){})}
+  if(!u.allows_write_to_pm&&tg.isVersionAtLeast('6.9'))tg.requestWriteAccess(function(ok){if(ok)save()});else save();
+});
+</script>
 </body>
 </html> 
