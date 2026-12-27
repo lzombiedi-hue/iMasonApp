@@ -297,9 +297,11 @@ function renderProfile(){
  document.getElementById('profileAvatar').src=profileData.avatar||'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#26351b"/><circle cx="50" cy="37" r="18" fill="#b8ff38"/><path d="M15 100c2-25 16-37 35-37s33 12 35 37" fill="#b8ff38"/></svg>`);
  document.getElementById('profileCover').style.backgroundImage=profileData.cover?`url("${profileData.cover}")`:'';
  const own=userItems.length;document.getElementById('profileTheoryCount').textContent=own;document.getElementById('profilePinnedCount').textContent=pinnedIds.length;
- const items=pinnedIds.map(id=>all().find(t=>t.id===id)).filter(Boolean);
- document.getElementById('profilePins').innerHTML=items.length?items.map(t=>`<div class="pin-item" onclick="openTheory('${esc(t.id)}')"><small>${esc(t.cat)} / PINNED</small><b>${esc(t.title)}</b><small>${esc(t.level)}</small></div>`).join(''):'<div class="pin-empty">ЗДЕСЬ ПОКА НЕТ ЗАКРЕПЛЁННЫХ МАТЕРИАЛОВ. ОТКРОЙ ТЕОРИЮ И НАЖМИ «ЗАКРЕПИТЬ В ПРОФИЛЕ».</div>';
+ document.getElementById('profilePins').innerHTML=pinnedIds.length?pinnedIds.map(id=>{const t=all().find(x=>x.id===id)||window.rareGet?.(id);
+  const off=`<button type="button" class="pin-off" aria-label="Открепить" onclick="event.stopPropagation();unpinTheory('${esc(id)}')">✕</button>`;
+  return t?`<div class="pin-item" onclick="openTheory('${esc(t.id)}')"><small>${esc(t.cat)} / PINNED</small><b>${esc(t.title)}</b><small>${esc(t.level)}</small>${off}</div>`:`<div class="pin-item"><b>Теория сейчас недоступна</b>${off}</div>`}).join(''):'<div class="pin-empty">ЗДЕСЬ ПОКА НЕТ ЗАКРЕПЛЁННЫХ МАТЕРИАЛОВ. ОТКРОЙ ТЕОРИЮ И НАЖМИ «ЗАКРЕПИТЬ В ПРОФИЛЕ».</div>';
 }
+function unpinTheory(id){pinnedIds=pinnedIds.filter(x=>x!==id);localStorage.setItem('conspiracy_pinned',JSON.stringify(pinnedIds));renderProfile();toast('УБРАНО ИЗ ПРОФИЛЯ')}
 function pinTheory(id){if(pinnedIds.includes(id)){pinnedIds=pinnedIds.filter(x=>x!==id);toast('УБРАНО ИЗ ПРОФИЛЯ')}else{if(pinnedIds.length>=3){toast('МОЖНО ЗАКРЕПИТЬ ТОЛЬКО 3 ТЕОРИИ');return}pinnedIds.push(id);toast('ТЕОРИЯ ЗАКРЕПЛЕНА')}localStorage.setItem('conspiracy_pinned',JSON.stringify(pinnedIds));renderProfile();openTheory(id)}
 function compressImage(file,maxSize=700,quality=.78){return new Promise((resolve,reject)=>{if(!file||!file.type.startsWith('image/'))return reject(new Error('Выбери файл изображения'));const reader=new FileReader();reader.onload=()=>{const img=new Image();img.onload=()=>{const scale=Math.min(1,maxSize/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*scale);c.height=Math.round(img.height*scale);c.getContext('2d').drawImage(img,0,0,c.width,c.height);resolve(c.toDataURL('image/jpeg',quality))};img.onerror=reject;img.src=reader.result};reader.onerror=reject;reader.readAsDataURL(file)})}
 function openProfileEditor(){
@@ -308,8 +310,8 @@ function openProfileEditor(){
  document.getElementById('modal').classList.add('open');
 }
 function openTheory(id){
- let t=all().find(x=>x.id===id);if(!t)return;
- document.getElementById('modalContent').innerHTML=`<div class="meta">${esc(t.date)} // ${esc(t.cat)} // ${esc(t.level)}</div><h2>${esc(t.title)}</h2><p>${esc(t.body)}</p><div class="factbox"><b class="acid">EVIDENCE STATUS / </b>${esc(t.status)}</div><p class="meta">SOURCE MATERIAL</p><p>${esc(t.source)}</p><div class="actions"><button class="btn secondary" onclick="toggleFav('${esc(t.id)}')">${saved.includes(t.id)?'★ REMOVE FROM SAVED':'☆ SAVE THIS FILE'}</button><button class="btn" onclick="pinTheory('${esc(t.id)}')">${pinnedIds.includes(t.id)?'★ УБРАТЬ ИЗ ПРОФИЛЯ':'＋ ЗАКРЕПИТЬ В ПРОФИЛЕ'}</button></div>`;
+ let t=all().find(x=>x.id===id)||window.rareGet?.(id);if(!t)return;
+ document.getElementById('modalContent').innerHTML=`<div class="meta">${esc(t.date)} // ${esc(t.cat)} // ${esc(t.level)}</div><h2>${esc(t.title)}</h2><p>${esc(t.body)}</p><div class="factbox"><b class="acid">EVIDENCE STATUS / </b>${esc(t.status)}</div><p class="meta">SOURCE MATERIAL</p><p>${esc(t.source)}</p><div class="actions">${t.rare?'':`<button class="btn secondary" onclick="toggleFav('${esc(t.id)}')">${saved.includes(t.id)?'★ REMOVE FROM SAVED':'☆ SAVE THIS FILE'}</button>`}<button class="btn" onclick="pinTheory('${esc(t.id)}')">${pinnedIds.includes(t.id)?'★ УБРАТЬ ИЗ ПРОФИЛЯ':'＋ ЗАКРЕПИТЬ В ПРОФИЛЕ'}</button></div>`;
  document.getElementById('modal').classList.add('open');
 }
 function renderPoll(id,question,options){
@@ -1282,52 +1284,44 @@ window.openProfileEditor=function(){edit.apply(this,arguments);const m=$('modalC
  if(acc&&SOC.on){const a=el('div','mx-row');a.innerHTML=acc.innerHTML;m.append(a)}};
 
 /* редкие теории: отдельный список, не попадает в поиск и закрепление */
-const R=`Час, которого не было|Говорят, в одном архивном журнале за ночь пропущен ровно час.
-Маяк без острова|Моряки описывают свет там, где на картах только вода.
-Тринадцатый этаж|Почему лифт помнит этаж, которого нет на кнопках?
-Радио из пустого дома|Станция вещает по ночам, а передатчик давно отключён.
-Двойная Луна летописца|Переписчик нарисовал два ночных светила и не объяснил зачем.
-Город под озером|Колокольный звон слышат над водой в безветрие.
-Библиотека без каталога|Книги в ней будто сами меняют полки.
-Поезд вне расписания|Пассажиры помнят рейс, которого нет в журналах.
-Карта с лишней рекой|Река отмечена на всех копиях, но её никто не нашёл.
-Шифр часовщика|Стрелки на витрине складываются в повторяющийся код.
-Сад, цветущий в полночь|Растения словно живут по чужому часовому поясу.
-Фотограф-невидимка|Один и тот же ракурс в снимках разных десятилетий.
-Колодец эха|Эхо возвращается на слово длиннее.
-Письмо из завтра|Штемпель на конверте опережает календарь.
-Созвездие-ключ|Если соединить точки иначе, получается замок.
-Шахматы смотрителя|Партия продолжается, хотя в башне никого.
-Тень без предмета|На старой площади есть тень, у которой нет источника.
-Нулевой километр|Где начинается дорога, которая никуда не ведёт?
-Спящий спутник|Молчал годами и будто ответил на чужой сигнал.
-Дом с лишним окном|Снаружи окон на одно больше, чем изнутри.
-Забытый алфавит|Семь знаков встречаются только на дверных ручках.
-Ледяные часы|Слои льда складываются в подозрительно ровный ритм.
-Театр одного зрителя|Кресло номер один всегда продано.
-Компас сновидца|Стрелка указывает на место из чужих снов.
-Архивариус Х|Подписи одного человека разделяют двести лет.
-Немой остров|На нём будто не слышно собственных шагов.
-Зеркальная улица|Её название читается одинаково с обеих сторон реки.
-Последний телеграф|Линию сняли, а аппарат всё ещё стучит.
-Семя из камня|Находка, похожая на то, что ждёт своего времени.
-Тридцатая дверь|Открывается только тем, кто прошёл двадцать девять.`.split('\n').map(x=>x.split('|'));
+/* личные редкие теории: свой набор у каждого пользователя, в общий архив и поиск не попадают */
+let seed=get('mx_rare_seed','');
+if(!seed){seed=[...crypto.getRandomValues(new Uint32Array(2))].map(x=>x.toString(36)).join('');put('mx_rare_seed',seed)}
+const R=(()=>{
+ let h=2166136261;for(const c of seed)h=Math.imul(h^c.charCodeAt(0),16777619);
+ let st=h>>>0;const rnd=()=>{st=st+0x6D2B79F5|0;let t=Math.imul(st^st>>>15,1|st);t^=t+Math.imul(t^t>>>7,61|t);return((t^t>>>14)>>>0)/4294967296};
+ const mix=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+ const L=x=>x.split(',');
+ const N=[...L('маяк,архив,телеграф,колодец,компас,шифр,театр,мост,сад,маятник,глобус,портрет,тоннель,колокол,дневник,лифт').map(x=>[x,0]),...L('карта,башня,библиотека,дверь,радиостанция,лестница,печать,шкатулка,обсерватория,партитура,рукопись,улица').map(x=>[x,1]),...L('зеркало,письмо,окно,созвездие,озеро,расписание,эхо,депо').map(x=>[x,2])];
+ const A=[L('Безымянный,Мерцающий,Забытый,Перевёрнутый,Молчаливый,Лишний,Полуночный,Янтарный,Стеклянный,Запечатанный,Блуждающий,Ледяной,Седьмой,Двойной,Призрачный,Медный,Зеркальный,Пропавший,Спящий,Северный,Пепельный,Обратный,Тихий,Лунный'),
+  L('Безымянная,Мерцающая,Забытая,Перевёрнутая,Молчаливая,Лишняя,Полуночная,Янтарная,Стеклянная,Запечатанная,Блуждающая,Ледяная,Седьмая,Двойная,Призрачная,Медная,Зеркальная,Пропавшая,Спящая,Северная,Пепельная,Обратная,Тихая,Лунная'),
+  L('Безымянное,Мерцающее,Забытое,Перевёрнутое,Молчаливое,Лишнее,Полуночное,Янтарное,Стеклянное,Запечатанное,Блуждающее,Ледяное,Седьмое,Двойное,Призрачное,Медное,Зеркальное,Пропавшее,Спящее,Северное,Пепельное,Обратное,Тихое,Лунное')];
+ const P=L('в затопленной деревне,на краю тундры,под старым вокзалом,в горной долине,на безлюдном острове,за стеной музея,в заброшенной шахте,на дне водохранилища,в квартале без номеров,у замёрзшей реки,в портовом городе,под куполом планетария,в степи без дорог,на последней станции,в доме смотрителя,под центральной площадью,в закрытом санатории,на перевале туманов,в подвале типографии,у солёного озера,в лесу без птиц,на крыше элеватора,в старой крепости,за полярным кругом,в пустом пансионате,на краю пустыни,в пещере под водопадом,у разобранной железной дороги,в переулке часовщиков,на заброшенном аэродроме');
+ const W=['местные уверяют, что находка появляется только в туман','в трёх разных архивах описание отличается ровно одной деталью','смотрители по очереди записывали одно и то же странное наблюдение','на старых снимках это видно, а на новых уже нет','путешественники описывали это одинаково, хотя не знали друг друга','все часы поблизости будто отстают на семь минут','в записях о ремонте этого места не хватает одной страницы','дети из соседних домов рисовали это задолго до первых рассказов'];
+ const Q=['Кто-то оставил подсказку и не успел объяснить её?','Случайное совпадение или чей-то продуманный знак?','Почему об этом перестали говорить в один и тот же год?','Что увидит тот, кто придёт туда на рассвете?','Ошибка переписчика или намеренно спрятанный след?','Кому было нужно, чтобы об этом забыли?','Можно ли прочитать это как зашифрованное послание?','Почему ответ каждый раз ускользает в последний момент?'];
+ const pick=a=>a[Math.floor(rnd()*a.length)],n=mix(N),adj=mix([...Array(24).keys()]),p=mix(P);
+ return Array.from({length:120},(_,i)=>{const [noun,g]=n[i%n.length],w=pick(W),num=(h>>>0).toString(36).toUpperCase()+'-'+(i+1);
+  return[A[g][adj[(i+Math.floor(i/n.length)*7)%24]]+' '+noun+' '+p[(i+Math.floor(i/30))%30],'Говорят, '+w+'. '+pick(Q),num]});
+})();
+window.rareGet=id=>{const pre='rare_'+seed+'_';if(!String(id).startsWith(pre))return;const i=+String(id).slice(pre.length),x=R[i];if(!x)return;
+ return{id,rare:true,cat:'LEGEND',level:'РЕДКОСТЬ '+(i+1)+'/120',date:'ДЕЛО № '+x[2],title:x[0],desc:x[1],body:x[1]+' Эта легенда из твоей личной серии: закрепить её в профиле можешь только ты.',status:'Художественная легенда, не подтверждена.',source:'Личная серия теорий MasonApp.'}};
 const day=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
 let D=get('mx_daily',{last:'',streak:0,got:0});
 function visit(){const now=new Date(),y=new Date(now);y.setDate(y.getDate()-1);const k=day(now);if(D.last===k)return;
- D.streak=D.last===day(y)?D.streak+1:1;D.last=k;if(D.streak>=3&&D.got<30){D.got++;toast('ПОЛУЧЕНА РЕДКАЯ ТЕОРИЯ '+D.got+'/30')}put('mx_daily',D)}
+ D.streak=D.last===day(y)?D.streak+1:1;D.last=k;if(D.streak>=3&&D.got<120){D.got++;toast('ПОЛУЧЕНА РЕДКАЯ ТЕОРИЯ '+D.got+'/120')}put('mx_daily',D)}
 visit();document.addEventListener('visibilitychange',()=>{if(!document.hidden)visit()});
-const daily=()=>{$('mxDaily').innerHTML=`<p>Серия: <b>${D.streak}</b> дн. Редкие теории (валюта): <b>${D.got}/30</b>.</p><p>Первая — на 3-й день подряд, дальше по одной каждый день. Пропуск сбрасывает серию.</p>`+R.slice(0,D.got).map((x,i)=>`<div class="mx-row"><small>ЛЕГЕНДА · РЕДКОСТЬ ${i+1}/30</small><br><b>${x[0]}</b><br>${x[1]}</div>`).join('')};
+const daily=()=>{$('mxDaily').innerHTML=`<p>Серия: <b>${D.streak}</b> дн. Редкие теории (валюта): <b>${D.got}/120</b>.</p><p>Первая — на 3-й день подряд, дальше по одной каждый день. Пропуск сбрасывает серию.</p>`+R.slice(0,D.got).map((x,i)=>`<div class="mx-row" role="button" tabindex="0" data-rare="rare_${seed}_${i}" style="cursor:pointer"><small>ЛЕГЕНДА · РЕДКОСТЬ ${i+1}/120</small><br><b>${x[0]}</b><br>${x[1]}</div>`).join('');$('mxDaily').querySelectorAll('[data-rare]').forEach(r=>r.onclick=()=>openTheory(r.dataset.rare))};
 const tab=window.masonMissionTab;
 window.masonMissionTab=name=>{const d=name==='daily';tab(d?'none':name);$('mxDaily').style.display=d?'':'none';$('mxTab').classList.toggle('active',d);if(d)daily()};
 new MutationObserver(()=>{const a=$('missionTabTasks');if(!a||$('mxTab'))return;a.textContent='ЗАДАНИЯ НА ПОДАРКИ';
- const b=el('button','','mxTab','ЗАДАНИЯ ДНЯ');b.onclick=()=>masonMissionTab('daily');a.after(b);
+ const b=el('button','','mxTab','СЕРИЯ ТЕОРИЙ');b.onclick=()=>masonMissionTab('daily');$('missionTabRare').after(b);
  const d=el('div','','mxDaily');d.style.display='none';$('modalContent').append(d)}).observe($('modalContent'),{childList:true});
 
-paint();setInterval(paint,1000);
+renderProfile();paint();setInterval(paint,1000);
 });
 </script>
 <style>:is(#mxHero,#fpHero) .mx-title-row{margin:2px 0 6px}</style>
+<style>#profilePins .pin-item{position:relative}#profilePins .pin-off{position:absolute;top:12px;right:14px;width:34px;height:34px;padding:0;border:1px solid var(--line);border-radius:50%;background:transparent;color:inherit;font:15px/1 var(--mono);cursor:pointer}</style>
 <!-- рекомендации дня -->
 <script>
 (function(){
@@ -1556,7 +1550,7 @@ document.querySelector('[data-tab="videos"]').addEventListener('click',()=>show(
 </style>
 <script>
 (()=>{
-const $=i=>document.getElementById(i),PID='__profile';
+const $=i=>document.getElementById(i),PID='__profile';window.mxPID=PID;
 const col=c=>/^(#[0-9a-f]{3,8}|rgba?\([\d.,% ]+\))$/i.test(c||'')?c:'';
 const img=s=>/^data:image\/[a-z+]+;base64,[A-Za-z0-9+\/=]+$/i.test(s||'')?s:'';
 const cache={};
@@ -1568,11 +1562,11 @@ function shrink(src,w){
 const gifts=q=>[...document.querySelectorAll(q)].map(o=>[o.textContent.trim(),o.style.getPropertyValue('--rarity').trim()]);
 async function snapshot(){
   const t=document.querySelector('#mxHero .mx-title'),a=document.querySelector('.mx-ava');
-  return {id:PID,
+  return {id:PID,...window.mxStats?.(),
     nick:jReal(profileData.nickname),bio:profileData.bio===defaultProfile.bio?'':cut(profileData.bio,200),avatar:await shrink(profileData.avatar,200),cover:await shrink(profileData.cover,600),
     title:t?t.textContent:'',tc:t?t.style.getPropertyValue('--f').trim():'',
     frame:a&&a.dataset.f?a.style.getPropertyValue('--f').trim():'',
-    pins:pinnedIds.map(id=>all().find(x=>x.id===id)).filter(x=>x&&(SOC.share||!userItems.some(u=>u.id===x.id))).map(x=>[x.cat,x.title,x.level,x.id]),
+    pins:pinnedIds.map(id=>all().find(x=>x.id===id)||window.rareGet?.(id)).filter(x=>x&&(SOC.share||!userItems.some(u=>u.id===x.id))).map(x=>[x.cat,x.title,x.level,x.id]),
     links:(typeof LINKS!=='undefined'?LINKS:[]).slice(0,10).map(l=>[cut(l.n,40),cut(l.u,300)]),
     gifts:gifts('#profileGifts .gift-orb'),pinned:gifts('#giftCoverRow .gift-orb'),pc:pinnedIds.length,
     cards:[...document.querySelectorAll('#profileGifts .gift-card')].map(c=>{const o=c.querySelector('.gift-orb');return[o.textContent.trim(),o.style.getPropertyValue('--rarity').trim(),c.querySelector('.rarity-drop')?.textContent.trim()||'',c.classList.contains('pinned')?1:0]})};
@@ -1584,6 +1578,7 @@ async function push(loud){
   try{
     const uid=SOC.uid,old=(SOC.th[uid]?.items||[]),hasLocal=!!localStorage.getItem('conspiracy_profile');
     const prof=(!hasLocal&&old.find(x=>x.id===PID))||await snapshot();
+    if(prof&&window.mxStats){const m=window.mxStats(),was=old.find(x=>x.id===PID);prof.streak=m.streak;prof.reads=Math.max(m.reads,+was?.reads||0)}
     const mine=userItems.length?userItems.slice(0,30).map(t=>({id:t.id,cat:t.cat,title:t.title,desc:t.desc,body:t.body,status:t.status,source:t.source})):old.filter(x=>x.id!==PID);
     const items=[...(prof?[prof]:[]),...(SOC.share?mine:[])];
     const key=uid+JSON.stringify(items);
@@ -2125,5 +2120,107 @@ body.light div:has(>.form>#socEmail){background:rgba(255,255,255,.7);border-colo
 #socCode,#socCode+.profile-form-grid{display:none!important}
 #socEmail::placeholder,#socPassword::placeholder{font-size:13px}
 </style>
+<style>/* стекло iOS: подложка профиля и поля редактора */
+.profile-shell{border-radius:34px!important;overflow:hidden;border:1px solid rgba(255,255,255,.22)!important;background:linear-gradient(160deg,rgba(255,255,255,.12),rgba(255,255,255,.03) 45%,rgba(255,255,255,.07)),color-mix(in srgb,var(--panel) 62%,transparent)!important;-webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 14px 36px rgba(0,0,0,.25)}
+#profileForm .upload-label,#profileForm input[name],#unameEd,#lnkName,#lnkUrl{border-radius:22px!important;border:1px solid rgba(255,255,255,.3)!important;background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,.06)),color-mix(in srgb,var(--bg) 45%,transparent)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 6px 18px rgba(0,0,0,.18);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);padding:15px 20px!important}
+#profileForm .upload-label{color:inherit!important}
+#profileForm input[name]::placeholder,#unameEd::placeholder,#lnkName::placeholder,#lnkUrl::placeholder{color:var(--muted);opacity:1}
+#profileForm input[name]:focus,#unameEd:focus,#lnkName:focus,#lnkUrl:focus{outline:2px solid var(--acid);outline-offset:1px}
+</style>
+<style>.profile-cover::before,.profile-cover::after{content:none!important}</style>
+<style>
+#mxPlus{max-width:560px;margin:16px auto;padding:0 14px;display:grid;gap:10px}
+.mxg{border:1px solid rgba(255,255,255,.25);border-radius:28px;background:linear-gradient(160deg,rgba(255,255,255,.14),rgba(255,255,255,.04)),color-mix(in srgb,var(--panel) 60%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 10px 26px rgba(0,0,0,.2);-webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%);color:inherit;font:inherit;cursor:pointer}
+#mxDay{padding:18px 20px;text-align:left}#mxDay b{display:block;font-size:18px;margin:6px 0}#mxDay small{color:var(--muted)}
+#mxRow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#mxRow button{padding:14px 4px;font-size:12px}
+#mxBoard{position:fixed;inset:0;z-index:9000;background:var(--bg);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+#mxBar{display:flex;gap:8px;padding:10px}#mxBar select{flex:1;min-width:0;padding:11px;border-radius:20px;background:var(--panel);color:inherit;border:1px solid var(--line)}#mxBar button{padding:0 16px;border-radius:20px}
+#mxScroll{flex:1;overflow:auto}#mxField{position:relative;width:900px;height:1300px;background-image:radial-gradient(rgba(255,255,255,.12) 1px,transparent 1px);background-size:22px 22px}
+#mxField svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.mxn{position:absolute;width:150px;padding:34px 12px 12px;font-size:13px;touch-action:none;cursor:grab;border-radius:22px}
+.mxn button{position:absolute;top:4px;width:30px;height:30px;border:0;border-radius:50%;background:transparent;color:inherit;cursor:pointer}
+.mxn.sel{outline:2px solid #ff4d4d}
+.mxl{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+#mxPlus:not(.tab-active){display:none!important}
+#mxBoard{overflow:auto;display:block;padding:calc(env(safe-area-inset-top) + 16px) 16px 40px}
+#mxIn{max-width:520px;margin:auto}#mxIn select,#mxIn input,#mxIn .mxg{box-sizing:border-box;width:100%;padding:14px 18px;border-radius:22px}
+#mxIn select,#mxIn input{background:var(--panel);color:inherit;border:1px solid var(--line);font:inherit}
+.mxc{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 18px;cursor:default}
+.mxc button{border:0;background:transparent;color:inherit;font-size:16px;cursor:pointer}
+.mxt{margin-left:26px;padding:12px 0 12px 16px;border-left:3px solid #ff4d4d}
+</style>
+<script>
+window.addEventListener('load',function(){
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const q=id=>document.getElementById(id);
+const find=id=>all().find(t=>t.id===id)||window.rareGet?.(id);
+const sheet=h=>{q('modalContent').innerHTML=h;q('modal').classList.add('open')};
+const home=document.querySelector('.home-panel');if(!home)return;
+const box=document.createElement('div');box.id='mxPlus';box.className='tab-panel';box.dataset.panel='home';if(document.querySelector('.bottom-tab.active')?.dataset.tab==='home')box.classList.add('tab-active');
+box.innerHTML='<button type="button" id="mxDay" class="mxg"></button><div id="mxRow"><button type="button" class="mxg" id="mxB">🕵️ Доска</button><button type="button" class="mxg" id="mxTop">🏆 Лидеры</button><button type="button" class="mxg" id="mxBell">🔔 Напоминать</button></div>';
+home.after(box);
+
+/* теория дня: одна на всех, меняется в полночь */
+let dayKey='';
+function dayTick(){
+ const n=new Date(),num=Math.floor(Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())/864e5);
+ const t=theories[num%theories.length],left=Math.floor((new Date(n.getFullYear(),n.getMonth(),n.getDate()+1)-n)/1000);
+ const two=x=>String(x).padStart(2,'0'),time=two(Math.floor(left/3600))+':'+two(Math.floor(left/60)%60)+':'+two(left%60);
+ if(dayKey!==num+t.id){dayKey=num+t.id;q('mxDay').innerHTML='<small>👽 Теория дня</small><b>'+esc(t.title)+'</b><small>Следующая через <span id="mxLeft"></span></small>';q('mxDay').onclick=()=>openTheory(t.id)}
+ q('mxLeft').textContent=time;
+}
+dayTick();setInterval(dayTick,1000);
+
+/* доска расследований: улики -> связи -> своя теория */
+q('mxB').onclick=function(){
+ const st=get('mx_case',{clues:[]});
+ const o=document.createElement('div');o.id='mxBoard';document.body.append(o);
+ const save=()=>put('mx_case',st);
+ function draw(){
+  const ids=[...new Set([...pinnedIds,...saved,...theories.map(t=>t.id)])].filter(id=>!st.clues.some(c=>c.id===id));
+  o.innerHTML='<div id="mxIn"><h2>🕵️ Расследование</h2><p>1. Выбери от 2 до 5 теорий-улик.<br>2. Напиши, как они связаны.<br>3. Получи из этого свою собственную теорию.</p>'
+  +st.clues.map((c,i)=>'<div class="mxg mxc"><b>'+(i+1)+'. '+esc(c.title)+'</b><button type="button" data-del="'+i+'" aria-label="Убрать">✕</button></div>'+(i<st.clues.length-1?'<div class="mxt"><input data-link="'+i+'" maxlength="160" placeholder="Как это связано со следующей?" value="'+esc(c.link||'')+'"></div>':'')).join('')
+  +(st.clues.length<5?'<p><select aria-label="Добавить улику"><option value="">+ Добавить улику</option>'+ids.map(find).filter(Boolean).map(t=>'<option value="'+esc(t.id)+'">'+esc(t.title)+'</option>').join('')+'</select></p>':'')
+  +(st.clues.length>1?'<p><button type="button" class="mxg" data-make>✨ Сделать из этого мою теорию</button></p>':'')
+  +'<p><button type="button" class="mxg" data-close>Закрыть</button></p></div>';
+  o.querySelectorAll('[data-del]').forEach(x=>x.onclick=()=>{st.clues.splice(+x.dataset.del,1);save();draw()});
+  o.querySelectorAll('[data-link]').forEach(x=>x.oninput=()=>{st.clues[+x.dataset.link].link=x.value;save()});
+  const pick=o.querySelector('select');if(pick)pick.onchange=()=>{const t=find(pick.value);if(t){st.clues.push({id:t.id,title:t.title});save();draw()}};
+  o.querySelector('[data-close]').onclick=()=>o.remove();
+  const make=o.querySelector('[data-make]');if(make)make.onclick=()=>{
+   o.remove();openSubmit();const f=q('submitForm');if(!f)return;const c=st.clues;
+   f.elements.title.value=('Связь: '+c[0].title+' и '+c[c.length-1].title).slice(0,90);
+   f.elements.desc.value=('Расследование по уликам: '+c.map(x=>x.title).join(' → ')).slice(0,250);
+   f.elements.body.value=c.map((x,i)=>(i+1)+'. '+x.title+(i<c.length-1&&x.link?'\nСвязь: '+x.link:'')).join('\n').slice(0,1500);
+  };
+ }
+ draw();
+};
+
+/* таблица лидеров: ты и друзья */
+q('mxTop').onclick=async function(){
+ if(!SOC.on)return toast('СНАЧАЛА ВОЙДИ В АККАУНТ MASONAPP');
+ sheet('<h2>Лидеры</h2><p>Загрузка…</p>');await socPushTheories();await socRefreshData();
+ const stat=u=>(SOC.th[u]?.items||[]).find(x=>x&&x.id===window.mxPID&&x.reads!==undefined);
+ const m=window.mxStats(),mine=stat(SOC.uid),rows=[{name:'Ты',reads:Math.max(m.reads,+mine?.reads||0),streak:m.streak}],none=[];
+ Object.keys(SOC.out[SOC.uid]||{}).forEach(u=>{const p=stat(u),name=SOC.prof[u]?.nick||'Без ника';p?rows.push({name,reads:+p.reads||0,streak:+p.streak||0}):none.push(name)});
+ rows.sort((a,b)=>b.reads-a.reads||b.streak-a.streak);
+ sheet('<h2>Лидеры</h2><p>Место — по числу прочитанных теорий. 🔥 — дней подряд.</p>'+rows.map((r,i)=>'<div class="mxl"><span>'+(['🥇','🥈','🥉'][i]||i+1+'.')+' '+esc(r.name)+'</span><span>📖 '+r.reads+' · 🔥 '+r.streak+'</span></div>').join('')+none.map(n=>'<div class="mxl"><span>'+esc(n)+'</span><small>нет данных: нужна новая версия</small></div>').join(''));
+};
+
+/* напоминание от бота, пока серия не сгорела */
+const tg=window.Telegram&&Telegram.WebApp,user=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user;
+function remind(loud){
+ if(!user){if(loud)toast('ОТКРОЙ MASONAPP ЧЕРЕЗ TELEGRAM-БОТА');return}
+ const n=new Date(),end=new Date(n.getFullYear(),n.getMonth(),n.getDate()+2);
+ fetch(SUPABASE_URL+'/rest/v1/rpc/streak_ping',{method:'POST',headers:{apikey:SUPABASE_ANON_KEY,Authorization:'Bearer '+SUPABASE_ANON_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_chat_id:user.id,p_expires:end.toISOString()})})
+ .then(r=>{if(!r.ok)throw 0;put('mx_remind',1);if(loud)toast('НАПОМИНАНИЯ ВКЛЮЧЕНЫ 🔔')}).catch(()=>{if(loud)toast('НЕ УДАЛОСЬ ВКЛЮЧИТЬ НАПОМИНАНИЯ')});
+}
+q('mxBell').onclick=()=>{if(user&&!user.allows_write_to_pm&&tg.isVersionAtLeast('6.9'))tg.requestWriteAccess(ok=>ok&&remind(true));else remind(true)};
+if(get('mx_remind',0))remind(false);
+});
+window.mxStats=()=>{const g=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){return{}}},d=g('mx_daily'),k=x=>x.getFullYear()+'-'+(x.getMonth()+1)+'-'+x.getDate(),y=new Date();y.setDate(y.getDate()-1);
+ return{reads:new Set(g('masonapp_gifts_v1').stats?.reads||[]).size,streak:d.last===k(new Date())||d.last===k(y)?d.streak||0:0}};
+</script>
 </body>
 </html> 
