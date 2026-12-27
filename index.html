@@ -1148,6 +1148,7 @@ async function loadCloudGifts(){
 }
 function renderAll(){renderMissionList();renderRarities();renderGifts()}
 window.masonClaim=grant;
+window.masonFreeGift=()=>{const l=missions.filter(m=>!state.owned.includes(m.id));if(!l.length)return null;const m=l[Math.floor(Math.random()*l.length)];state.owned.push(m.id);save();renderAll();syncGifts();return{icon:m.gift,color:rarity[m.rarity].color,label:rarity[m.rarity].label}};
 window.masonShare=()=>{
  const url='https://t.me/share/url?url='+encodeURIComponent('https://t.me/iMasonApp')+'&text='+encodeURIComponent('Заходи в MasonApp!');
  // сначала засчитываем: Telegram может свернуть приложение при открытии окна
@@ -2190,7 +2191,7 @@ ITEMS.forEach(x=>{x[2]=x[2].startsWith('<svg')?x[2].replace('</span>',MARK+'</sp
 const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
 let M=read(KEY,{});M={owned:M.owned||[],pinned:M.pinned||[],spent:M.spent||0};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(M));return true}catch(e){return false}};
-const balance=()=>Math.max(0,(read('mx_daily',{}).got||0)-M.spent);
+const balance=()=>Math.max(0,(read('mx_daily',{}).got||0)+read('masonapp_bonus',0)-M.spent);
 let armed='';
 function draw(){
   const host=$('mkList');if(!host)return;
@@ -2225,6 +2226,8 @@ async function owner(){
   }catch(e){console.warn('owner_gifts:',e)}finally{asking=false}
 }
 setInterval(owner,4000);
+/* подарок от ока: из тех, что покупаются за теории (без супермикса) */
+window.masonRareGift=()=>{const l=ITEMS.filter(x=>x[1]!=='mix'&&!M.owned.includes(x[0]));if(!l.length)return null;const [id,k,g]=l[Math.floor(Math.random()*l.length)];M.owned.push(id);save();profile();decorate($('giftCoverRow'));decorate($('profileGifts'));return{icon:g,color:R[k][1],label:R[k][0]}};
 /* эффекты в профиле друга: и на орбите, и в коллекции */
 const byText=new Map(ITEMS.map(x=>{const d=document.createElement('div');d.innerHTML=x[2];return[d.textContent,x]}));
 function friend(){
@@ -2268,6 +2271,100 @@ function watch(){
   run();return true;
 }
 if(!watch()){const t=setInterval(()=>{if(watch())clearInterval(t)},500)}
+})();
+</script>
+<style>/* полночный архив и живое око */
+#mnSplash,#gfWin{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:#05060acc;backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%);z-index:2147483000}
+.mn-card{width:min(340px,100%);border-radius:38px;padding:30px 22px;text-align:center;background:#ffffff26;border:1px solid #ffffff55;box-shadow:inset 0 1px 1px #ffffff99,0 24px 70px #0009;color:#fff;font-family:system-ui;animation:iosIn .45s cubic-bezier(.2,1.4,.4,1)}
+@keyframes iosIn{from{transform:scale(.6);opacity:0}}
+.mn-card .big{font-size:64px;margin-bottom:8px}.mn-card h3{margin:6px 0;font:700 24px system-ui}.mn-card p{opacity:.8}
+.mn-card button{width:100%;margin-top:10px;padding:9px 14px;border:1px solid #ffffff40;border-radius:18px;background:#ffffff1f;color:#fff;font:400 14px system-ui;letter-spacing:0;text-transform:none}
+.mn-card button.main{background:#fff;color:#14102a}
+.mn-card .gift-orb{margin:8px auto;transform:scale(1.4)}
+.orb.eye3d{pointer-events:auto!important;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.mn-item{border:1px solid #ffffff33;border-radius:26px;padding:14px;margin:10px 0;background:linear-gradient(160deg,#2a1d5a55,#0a0a1a55)}
+.mn-item button{border:1px solid var(--line);background:transparent;color:inherit;border-radius:16px;padding:7px 14px;font:400 13px system-ui}
+#mnOpen{margin:8px 0;border-radius:18px;padding:7px 14px;font:400 13px system-ui;border:1px solid #9b8cff;background:#2a1d5acc;color:#fff;position:relative;z-index:5}
+</style>
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const isNight=()=>new Date().getHours()===0; /* 00:00–01:00 по часам телефона */
+const night=()=>{const d=new Date();return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)};
+const bonus=n=>put('masonapp_bonus',read('masonapp_bonus',0)+n);
+
+/* новые теории каждую ночь */
+const S=['Часовая башня','Ночной трамвай','Старый радиоприёмник','Пустая библиотека','Лунное озеро','Подземный переход','Заброшенный телескоп','Городской фонтан','Последний вагон','Маяк без моря','Зеркальный зал','Забытый лифт','Почтовый ящик','Крыша обсерватории','Каменный мост','Запертый сад','Театр после спектакля'];
+const V=['передаёт сигнал','отстаёт ровно на одну минуту','появляется на старых картах','повторяет чужие сны','хранит неотправленные письма','меняет номера домов','гасит все фонари','отвечает эхом раньше вопроса','пропадает с фотографий','рисует созвездие','открывает лишнюю дверь'];
+const W=['Очевидцы замечают это только после полуночи.','В архивах об этом есть лишь одна строка без подписи.','Трое незнакомцев описали это одними словами.','Смотритель оставил пометку «не проверять в одиночку».','На следующее утро следов не остаётся.','Каждая запись об этом датирована разными годами.','Местные предпочитают обходить это место.'];
+const theory=i=>{const n=night()*6+i;return{t:S[n%S.length]+' '+V[(n*5+Math.floor(n/17))%V.length],d:W[(n*3+i)%W.length]+' '+W[(n*3+i+3)%W.length]}};
+function archive(){
+  if(!isNight()){toast('АРХИВ ОТКРЫТ С 00:00 ДО 01:00');return}
+  let st=read('mn_state',{});if(st.n!==night())st={n:night(),read:[]};
+  $('modalContent').innerHTML=`<div class="meta">00:00 — 01:00</div><h2>ПОЛНОЧНЫЙ АРХИВ<span class="acid">.</span></h2><p>За каждые 2 прочитанные теории: +1 редкая теория на баланс маркета. Прочитано ${st.read.length}/6. Это художественные легенды.</p>`+
+  [0,1,2,3,4,5].map(i=>{const x=theory(i),done=st.read.includes(i);return`<div class="mn-item"><b>${x.t}</b><div data-body hidden><p>${x.d}</p></div><button data-mn="${i}" ${done?'disabled':''}>${done?'ПРОЧИТАНО':'ЧИТАТЬ'}</button></div>`}).join('');
+  $('modal').classList.add('open');
+  $('modalContent').querySelectorAll('[data-mn]').forEach(b=>b.onclick=()=>{
+    b.previousElementSibling.hidden=false;b.disabled=true;let left=8;b.textContent='ЧИТАЕМ… '+left;
+    const t=setInterval(()=>{if(!b.isConnected){clearInterval(t);return}
+      if(--left>0){b.textContent='ЧИТАЕМ… '+left;return}clearInterval(t);
+      if(!isNight()){b.textContent='АРХИВ ЗАКРЫЛСЯ';return}
+      let s=read('mn_state',{});if(s.n!==night())s={n:night(),read:[]};
+      const i=+b.dataset.mn;if(!s.read.includes(i)){s.read.push(i);put('mn_state',s);if(s.read.length%2===0){bonus(1);toast('+1 РЕДКАЯ ТЕОРИЯ')}}
+      b.textContent='ПРОЧИТАНО';},1000);
+  });
+}
+/* объявление на весь экран: 10 секунд, в каждом заходе */
+let shown=false;
+function splash(){
+  if(!isNight()){shown=false;return}
+  if(shown||$('gkSplash')&&getComputedStyle($('gkSplash')).display!=='none')return;
+  shown=true;
+  const o=document.createElement('div');o.id='mnSplash';
+  o.innerHTML='<div class="mn-card"><div class="big">🌙</div><h3>Полночный архив открыт</h3><p>Новые теории только до 01:00</p><button class="main">Перейти в полночный архив</button><button>Пропустить <span>10</span></button></div>';
+  document.body.append(o);
+  let left=10;const t=setInterval(()=>{o.querySelector('span').textContent=--left;if(left<=0)close()},1000),close=()=>{clearInterval(t);o.remove()};
+  const [go,skip]=o.querySelectorAll('button');go.onclick=()=>{close();archive()};skip.onclick=close;
+}
+function launcher(){
+  const home=document.querySelector('.home-panel .hero-content');if(!home)return;
+  let b=$('mnOpen');
+  if(!b){b=document.createElement('button');b.id='mnOpen';b.textContent='🌙 Полночный архив';b.onclick=archive;home.prepend(b)}
+  b.hidden=!isNight();
+}
+setInterval(()=>{launcher();splash()},1000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)shown=false});
+
+/* всевидящее око: одно предсказание в день, изредка с подарком */
+const A='Сегодня|До заката|Ближе к вечеру|После полуночи|В ближайший час|Утром|Неожиданно|Очень скоро|В тишине|Между делом|Когда меньше всего ждёшь|До конца дня|На этой неделе|Без предупреждения|С первым сообщением|В дороге|Перед сном|Уже сейчас|В случайном разговоре|Под вечерними огнями'.split('|'),B='ты заметишь знак|откроется старая тайна|друг подскажет ответ|найдётся пропавшая деталь|изменится твоя версия|придёт важная весть|всплывёт забытое имя|сложится странный узор|повторится одно число|появится новый след|ты услышишь нужное слово|случится удачное совпадение|вернётся старый вопрос|приоткроется закрытая дверь|ты поймёшь чужой намёк|проявится скрытая связь|ты увидишь то, что другие пропустили|догадка окажется близка к истине|мелочь укажет дорогу|молчание скажет больше слов'.split('|'),C='доверься внимательному взгляду|не спеши с выводами|проверь это дважды|запиши, чтобы не забыть|поделись этим с другом|посмотри с другой стороны|не отмахивайся от странного|сохрани спокойствие|задай ещё один вопрос|вспомни, что было вчера|ищи там, где уже смотрел|не верь первой версии|начни с самого простого|обрати внимание на время|прислушайся к себе|оставь место сомнению|иди по фактам|дождись подтверждения|не упусти подробности|сделай первый шаг'.split('|');
+/* своё для каждого аккаунта, новое каждый день: 8000 вариантов без повторов */
+function prophecy(){
+  let id=(typeof SOC!=='undefined'&&SOC.uid)||read('mn_seed','');
+  if(!id){id=Math.random().toString(36).slice(2);put('mn_seed',id)}
+  let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))>>>0;
+  const n=(h+night()*7919)%(A.length*B.length*C.length);
+  return A[n%20]+' '+B[Math.floor(n/20)%20]+': '+C[Math.floor(n/400)]+'.';
+}
+function win(icon,title,text,color){
+  $('gfWin')?.remove();const o=document.createElement('div');o.id='gfWin';
+  o.innerHTML=`<div class="mn-card">${color?`<span class="gift-orb" style="--rarity:${color}"><span class="gift-emoji">${icon}</span></span>`:`<div class="big">${icon}</div>`}<h3>${title}</h3><p>${text}</p><button class="main">${color?'Забрать':'Понятно'}</button></div>`;
+  document.body.append(o);o.querySelector('button').onclick=()=>o.remove();
+}
+function look(){
+  if(read('mn_eye',0)===night()){win('👁','Око закрыто','Возвращайся завтра.');return}
+  put('mn_eye',night());
+  if(Math.random()<0.12){ /* шанс подарка 12% */
+    const free=window.masonFreeGift,rare=window.masonRareGift;
+    const g=(Math.random()<0.6?free?.()||rare?.():rare?.()||free?.());
+    if(g){win(g.icon,'Око дарит подарок',g.label+'. Он уже в «Моих подарках».',g.color);return}
+  }
+  win('👁','Предсказание дня',prophecy());
+}
+/* заголовок лежит поверх ока, поэтому ловим касание по координатам */
+document.addEventListener('click',e=>{const o=document.querySelector('.eye3d');if(!o||e.target.closest('button,a,input,#modal,#mnSplash,#gfWin,#gkSplash,nav,header'))return;
+const r=o.getBoundingClientRect();if(r.width&&Math.hypot(e.clientX-r.x-r.width/2,e.clientY-r.y-r.height/2)<r.width/2)look()});
 })();
 </script>
 </body>
