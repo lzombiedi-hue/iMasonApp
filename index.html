@@ -122,7 +122,7 @@ body.light .nx-hero{background:linear-gradient(150deg,rgba(120,190,20,.2),#fff 6
 <script src="https://telegram.org/js/telegram-web-app.js" async></script>
 </head>
 <body>
-<div class="topline"><span>MasonApp // BY. GEKSSORAL</span><span class="live">SYSTEM ONLINE</span><span id="clock">00:00:00 UTC</span></div>
+<div class="topline"><button type="button" id="dayBar"><i>✦</i><small id="dayLbl">Теория дня</small><b id="dayTitle">Открыть архив</b><i>›</i></button><span id="clock" hidden></span></div>
 <header><div class="wrap nav">
 <a class="brand" href="#home">MasonApp<span>.</span></a>
 <nav class="navlinks" id="navlinks" aria-label="Main navigation"><a href="#home" class="active">HOME</a><a href="#theories">THEORIES</a><a href="#news">NEWS</a><a href="#votes">VOTING</a><a href="#profile">PROFILE</a><a href="#classified">CLASSIFIED</a><a href="#about">ABOUT</a></nav>
@@ -2353,7 +2353,7 @@ function win(icon,title,text,color){
   document.body.append(o);o.querySelector('button').onclick=()=>o.remove();
 }
 function look(){
-  if(read('mn_eye',0)===night()){win('👁','Око закрыто','Возвращайся завтра.');return}
+  if(read('mn_eye',0)===night()){win('👁','Предсказание дня',prophecy());return}
   put('mn_eye',night());
   if(Math.random()<0.12){ /* шанс подарка 12% */
     const free=window.masonFreeGift,rare=window.masonRareGift;
@@ -2362,9 +2362,42 @@ function look(){
   }
   win('👁','Предсказание дня',prophecy());
 }
+
 /* заголовок лежит поверх ока, поэтому ловим касание по координатам */
 document.addEventListener('click',e=>{const o=document.querySelector('.eye3d');if(!o||e.target.closest('button,a,input,#modal,#mnSplash,#gfWin,#gkSplash,nav,header'))return;
 const r=o.getBoundingClientRect();if(r.width&&Math.hypot(e.clientX-r.x-r.width/2,e.clientY-r.y-r.height/2)<r.width/2)look()});
+})();
+</script>
+<style>
+.topline{height:auto!important;padding:8px 12px!important;display:block!important;border:0!important}
+#dayBar{display:flex;align-items:center;gap:10px;width:100%;max-width:1160px;margin:auto;padding:10px 16px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--text);font:13px system-ui;cursor:pointer;text-align:left}
+#dayBar i{font-style:normal;color:var(--acid)}
+#dayBar small{color:var(--muted);font-size:11px;white-space:nowrap}
+#dayBar b{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+body:has(.tab-panel.tab-active):not(:has(.tab-panel.tab-active[data-panel="home"])) .topline{display:none!important}
+.search{cursor:text}
+.search:before{pointer-events:none}
+.search input{position:relative;z-index:2;height:100%;min-height:46px;font-size:16px!important;-webkit-user-select:text;user-select:text;touch-action:manipulation}
+#submitForm :is(input,select,textarea){width:100%;box-sizing:border-box;border-radius:22px!important;border:1px solid rgba(255,255,255,.28)!important;background-color:rgba(255,255,255,.13)!important;-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 6px 18px #0003;padding:15px 18px!important;font:16px/1.4 system-ui!important;color:#fff!important;outline:none}
+#submitForm select{-webkit-appearance:none;appearance:none;padding-right:44px!important;background-image:linear-gradient(45deg,transparent 50%,#fff 50%),linear-gradient(135deg,#fff 50%,transparent 50%);background-position:right 24px center,right 18px center;background-size:6px 6px;background-repeat:no-repeat}
+#submitForm textarea{min-height:120px;resize:none}
+#submitForm ::placeholder{color:rgba(255,255,255,.65)!important;opacity:1}
+#submitForm :is(input,select,textarea):focus{border-color:var(--acid)!important;box-shadow:0 0 0 3px rgba(184,255,56,.25)}
+#submitForm option{background:#1d2816;color:#fff}
+body.light #submitForm :is(input,select,textarea){background-color:rgba(255,255,255,.75)!important;border-color:rgba(0,0,0,.12)!important;color:#14190f!important}
+body.light #submitForm ::placeholder{color:#5c6552!important}
+body.light #submitForm select{background-image:linear-gradient(45deg,transparent 50%,#14190f 50%),linear-gradient(135deg,#14190f 50%,transparent 50%)}
+body.light #submitForm option{background:#fff;color:#14190f}
+</style>
+<script>
+(()=>{
+const day=()=>{const d=new Date();return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)};
+const pick=()=>theories[day()%theories.length];
+const paint=()=>{try{const t=pick();document.getElementById('dayTitle').textContent=t.title;document.getElementById('dayLbl').textContent=appLang==='en'?'Theory of the day':'Теория дня'}catch(e){}};
+document.getElementById('dayBar').onclick=()=>{try{openTheory(pick().id)}catch(e){}};
+paint();setInterval(paint,3000);
+/* нажатие в любом месте поисковой рамки ставит курсор в поле */
+document.addEventListener('click',e=>{const box=e.target.closest&&e.target.closest('.search');if(!box)return;const i=box.querySelector('input');if(i&&e.target!==i)i.focus()});
 })();
 </script>
 </body>
