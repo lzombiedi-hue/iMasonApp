@@ -1550,7 +1550,7 @@ document.querySelector('[data-tab="videos"]').addEventListener('click',()=>show(
 </style>
 <script>
 (()=>{
-const $=i=>document.getElementById(i),PID='__profile';window.mxPID=PID;
+const $=i=>document.getElementById(i),PID='__profile';
 const col=c=>/^(#[0-9a-f]{3,8}|rgba?\([\d.,% ]+\))$/i.test(c||'')?c:'';
 const img=s=>/^data:image\/[a-z+]+;base64,[A-Za-z0-9+\/=]+$/i.test(s||'')?s:'';
 const cache={};
@@ -1562,7 +1562,7 @@ function shrink(src,w){
 const gifts=q=>[...document.querySelectorAll(q)].map(o=>[o.textContent.trim(),o.style.getPropertyValue('--rarity').trim()]);
 async function snapshot(){
   const t=document.querySelector('#mxHero .mx-title'),a=document.querySelector('.mx-ava');
-  return {id:PID,...window.mxStats?.(),
+  return {id:PID,
     nick:jReal(profileData.nickname),bio:profileData.bio===defaultProfile.bio?'':cut(profileData.bio,200),avatar:await shrink(profileData.avatar,200),cover:await shrink(profileData.cover,600),
     title:t?t.textContent:'',tc:t?t.style.getPropertyValue('--f').trim():'',
     frame:a&&a.dataset.f?a.style.getPropertyValue('--f').trim():'',
@@ -1578,7 +1578,6 @@ async function push(loud){
   try{
     const uid=SOC.uid,old=(SOC.th[uid]?.items||[]),hasLocal=!!localStorage.getItem('conspiracy_profile');
     const prof=(!hasLocal&&old.find(x=>x.id===PID))||await snapshot();
-    if(prof&&window.mxStats){const m=window.mxStats(),was=old.find(x=>x.id===PID);prof.streak=m.streak;prof.reads=Math.max(m.reads,+was?.reads||0)}
     const mine=userItems.length?userItems.slice(0,30).map(t=>({id:t.id,cat:t.cat,title:t.title,desc:t.desc,body:t.body,status:t.status,source:t.source})):old.filter(x=>x.id!==PID);
     const items=[...(prof?[prof]:[]),...(SOC.share?mine:[])];
     const key=uid+JSON.stringify(items);
@@ -2128,99 +2127,5 @@ body.light div:has(>.form>#socEmail){background:rgba(255,255,255,.7);border-colo
 #profileForm input[name]:focus,#unameEd:focus,#lnkName:focus,#lnkUrl:focus{outline:2px solid var(--acid);outline-offset:1px}
 </style>
 <style>.profile-cover::before,.profile-cover::after{content:none!important}</style>
-<style>
-#mxPlus{max-width:560px;margin:16px auto;padding:0 14px;display:grid;gap:10px}
-.mxg{border:1px solid rgba(255,255,255,.25);border-radius:28px;background:linear-gradient(160deg,rgba(255,255,255,.14),rgba(255,255,255,.04)),color-mix(in srgb,var(--panel) 60%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 10px 26px rgba(0,0,0,.2);-webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%);color:inherit;font:inherit;cursor:pointer}
-#mxDay{padding:18px 20px;text-align:left}#mxDay b{display:block;font-size:18px;margin:6px 0}#mxDay small{color:var(--muted)}
-#mxRow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#mxRow button{padding:14px 4px;font-size:12px}
-#mxBoard{position:fixed;inset:0;z-index:9000;background:var(--bg);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
-#mxBar{display:flex;gap:8px;padding:10px}#mxBar select{flex:1;min-width:0;padding:11px;border-radius:20px;background:var(--panel);color:inherit;border:1px solid var(--line)}#mxBar button{padding:0 16px;border-radius:20px}
-#mxScroll{flex:1;overflow:auto}#mxField{position:relative;width:900px;height:1300px;background-image:radial-gradient(rgba(255,255,255,.12) 1px,transparent 1px);background-size:22px 22px}
-#mxField svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.mxn{position:absolute;width:150px;padding:34px 12px 12px;font-size:13px;touch-action:none;cursor:grab;border-radius:22px}
-.mxn button{position:absolute;top:4px;width:30px;height:30px;border:0;border-radius:50%;background:transparent;color:inherit;cursor:pointer}
-.mxn.sel{outline:2px solid #ff4d4d}
-.mxl{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
-#mxPlus:not(.tab-active){display:none!important}
-#mxBoard{overflow:auto;display:block;padding:calc(env(safe-area-inset-top) + 16px) 16px 40px}
-#mxIn{max-width:520px;margin:auto}#mxIn select,#mxIn input,#mxIn .mxg{box-sizing:border-box;width:100%;padding:14px 18px;border-radius:22px}
-#mxIn select,#mxIn input{background:var(--panel);color:inherit;border:1px solid var(--line);font:inherit}
-.mxc{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 18px;cursor:default}
-.mxc button{border:0;background:transparent;color:inherit;font-size:16px;cursor:pointer}
-.mxt{margin-left:26px;padding:12px 0 12px 16px;border-left:3px solid #ff4d4d}
-</style>
-<script>
-window.addEventListener('load',function(){
-const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-const q=id=>document.getElementById(id);
-const find=id=>all().find(t=>t.id===id)||window.rareGet?.(id);
-const sheet=h=>{q('modalContent').innerHTML=h;q('modal').classList.add('open')};
-const home=document.querySelector('.home-panel');if(!home)return;
-const box=document.createElement('div');box.id='mxPlus';box.className='tab-panel';box.dataset.panel='home';if(document.querySelector('.bottom-tab.active')?.dataset.tab==='home')box.classList.add('tab-active');
-box.innerHTML='<button type="button" id="mxDay" class="mxg"></button><div id="mxRow"><button type="button" class="mxg" id="mxB">🕵️ Доска</button><button type="button" class="mxg" id="mxTop">🏆 Лидеры</button><button type="button" class="mxg" id="mxBell">🔔 Напоминать</button></div>';
-home.after(box);
-
-/* теория дня: одна на всех, меняется в полночь */
-let dayKey='';
-function dayTick(){
- const n=new Date(),num=Math.floor(Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())/864e5);
- const t=theories[num%theories.length],left=Math.floor((new Date(n.getFullYear(),n.getMonth(),n.getDate()+1)-n)/1000);
- const two=x=>String(x).padStart(2,'0'),time=two(Math.floor(left/3600))+':'+two(Math.floor(left/60)%60)+':'+two(left%60);
- if(dayKey!==num+t.id){dayKey=num+t.id;q('mxDay').innerHTML='<small>👽 Теория дня</small><b>'+esc(t.title)+'</b><small>Следующая через <span id="mxLeft"></span></small>';q('mxDay').onclick=()=>openTheory(t.id)}
- q('mxLeft').textContent=time;
-}
-dayTick();setInterval(dayTick,1000);
-
-/* доска расследований: улики -> связи -> своя теория */
-q('mxB').onclick=function(){
- const st=get('mx_case',{clues:[]});
- const o=document.createElement('div');o.id='mxBoard';document.body.append(o);
- const save=()=>put('mx_case',st);
- function draw(){
-  const ids=[...new Set([...pinnedIds,...saved,...theories.map(t=>t.id)])].filter(id=>!st.clues.some(c=>c.id===id));
-  o.innerHTML='<div id="mxIn"><h2>🕵️ Расследование</h2><p>1. Выбери от 2 до 5 теорий-улик.<br>2. Напиши, как они связаны.<br>3. Получи из этого свою собственную теорию.</p>'
-  +st.clues.map((c,i)=>'<div class="mxg mxc"><b>'+(i+1)+'. '+esc(c.title)+'</b><button type="button" data-del="'+i+'" aria-label="Убрать">✕</button></div>'+(i<st.clues.length-1?'<div class="mxt"><input data-link="'+i+'" maxlength="160" placeholder="Как это связано со следующей?" value="'+esc(c.link||'')+'"></div>':'')).join('')
-  +(st.clues.length<5?'<p><select aria-label="Добавить улику"><option value="">+ Добавить улику</option>'+ids.map(find).filter(Boolean).map(t=>'<option value="'+esc(t.id)+'">'+esc(t.title)+'</option>').join('')+'</select></p>':'')
-  +(st.clues.length>1?'<p><button type="button" class="mxg" data-make>✨ Сделать из этого мою теорию</button></p>':'')
-  +'<p><button type="button" class="mxg" data-close>Закрыть</button></p></div>';
-  o.querySelectorAll('[data-del]').forEach(x=>x.onclick=()=>{st.clues.splice(+x.dataset.del,1);save();draw()});
-  o.querySelectorAll('[data-link]').forEach(x=>x.oninput=()=>{st.clues[+x.dataset.link].link=x.value;save()});
-  const pick=o.querySelector('select');if(pick)pick.onchange=()=>{const t=find(pick.value);if(t){st.clues.push({id:t.id,title:t.title});save();draw()}};
-  o.querySelector('[data-close]').onclick=()=>o.remove();
-  const make=o.querySelector('[data-make]');if(make)make.onclick=()=>{
-   o.remove();openSubmit();const f=q('submitForm');if(!f)return;const c=st.clues;
-   f.elements.title.value=('Связь: '+c[0].title+' и '+c[c.length-1].title).slice(0,90);
-   f.elements.desc.value=('Расследование по уликам: '+c.map(x=>x.title).join(' → ')).slice(0,250);
-   f.elements.body.value=c.map((x,i)=>(i+1)+'. '+x.title+(i<c.length-1&&x.link?'\nСвязь: '+x.link:'')).join('\n').slice(0,1500);
-  };
- }
- draw();
-};
-
-/* таблица лидеров: ты и друзья */
-q('mxTop').onclick=async function(){
- if(!SOC.on)return toast('СНАЧАЛА ВОЙДИ В АККАУНТ MASONAPP');
- sheet('<h2>Лидеры</h2><p>Загрузка…</p>');await socPushTheories();await socRefreshData();
- const stat=u=>(SOC.th[u]?.items||[]).find(x=>x&&x.id===window.mxPID&&x.reads!==undefined);
- const m=window.mxStats(),mine=stat(SOC.uid),rows=[{name:'Ты',reads:Math.max(m.reads,+mine?.reads||0),streak:m.streak}],none=[];
- Object.keys(SOC.out[SOC.uid]||{}).forEach(u=>{const p=stat(u),name=SOC.prof[u]?.nick||'Без ника';p?rows.push({name,reads:+p.reads||0,streak:+p.streak||0}):none.push(name)});
- rows.sort((a,b)=>b.reads-a.reads||b.streak-a.streak);
- sheet('<h2>Лидеры</h2><p>Место — по числу прочитанных теорий. 🔥 — дней подряд.</p>'+rows.map((r,i)=>'<div class="mxl"><span>'+(['🥇','🥈','🥉'][i]||i+1+'.')+' '+esc(r.name)+'</span><span>📖 '+r.reads+' · 🔥 '+r.streak+'</span></div>').join('')+none.map(n=>'<div class="mxl"><span>'+esc(n)+'</span><small>нет данных: нужна новая версия</small></div>').join(''));
-};
-
-/* напоминание от бота, пока серия не сгорела */
-const tg=window.Telegram&&Telegram.WebApp,user=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user;
-function remind(loud){
- if(!user){if(loud)toast('ОТКРОЙ MASONAPP ЧЕРЕЗ TELEGRAM-БОТА');return}
- const n=new Date(),end=new Date(n.getFullYear(),n.getMonth(),n.getDate()+2);
- fetch(SUPABASE_URL+'/rest/v1/rpc/streak_ping',{method:'POST',headers:{apikey:SUPABASE_ANON_KEY,Authorization:'Bearer '+SUPABASE_ANON_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_chat_id:user.id,p_expires:end.toISOString()})})
- .then(r=>{if(!r.ok)throw 0;put('mx_remind',1);if(loud)toast('НАПОМИНАНИЯ ВКЛЮЧЕНЫ 🔔')}).catch(()=>{if(loud)toast('НЕ УДАЛОСЬ ВКЛЮЧИТЬ НАПОМИНАНИЯ')});
-}
-q('mxBell').onclick=()=>{if(user&&!user.allows_write_to_pm&&tg.isVersionAtLeast('6.9'))tg.requestWriteAccess(ok=>ok&&remind(true));else remind(true)};
-if(get('mx_remind',0))remind(false);
-});
-window.mxStats=()=>{const g=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){return{}}},d=g('mx_daily'),k=x=>x.getFullYear()+'-'+(x.getMonth()+1)+'-'+x.getDate(),y=new Date();y.setDate(y.getDate()-1);
- return{reads:new Set(g('masonapp_gifts_v1').stats?.reads||[]).size,streak:d.last===k(new Date())||d.last===k(y)?d.streak||0:0}};
-</script>
 </body>
 </html> 
