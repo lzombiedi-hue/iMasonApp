@@ -2205,7 +2205,7 @@ function buy(id){
   const it=ITEMS.find(x=>x[0]===id);
   if(!it||M.owned.includes(id)||balance()<it[3]||(it[1]==='mix'&&Date.now()>=END))return;
   if(armed!==id){armed=id;draw();return}
-  armed='';M.owned.push(id);M.spent+=it[3];save();draw();profile();decorate($('profileCover'));decorate($('profileGifts'));toast('ПОДАРОК КУПЛЕН: '+R[it[1]][0]);
+  armed='';M.owned.push(id);M.spent+=it[3];save();draw();profile();decorate($('giftCoverRow'));decorate($('profileGifts'));toast('ПОДАРОК КУПЛЕН: '+R[it[1]][0]);
 }
 const decorate=root=>root&&root.querySelectorAll('[data-fx]').forEach(o=>{if(o.querySelector('i.fx'))return;const n={legendary:1,mythic:2,alien:1,mix:2}[o.dataset.fx]||0;for(let j=0;j<n;j++){const i=document.createElement('i');i.className='fx';o.append(i)}});
 /* око владельца: право на него хранится в Supabase (таблица owner_gifts) */
@@ -2221,7 +2221,7 @@ async function owner(){
     if(mine&&!has){M.owned.push('k14');M.gifted=true}
     else if(!mine&&M.gifted){M.owned=M.owned.filter(x=>x!=='k14');M.pinned=M.pinned.filter(x=>x!=='k14');M.gifted=false}
     else return;
-    save();draw();profile();decorate($('profileCover'));decorate($('profileGifts'));
+    save();draw();profile();decorate($('giftCoverRow'));decorate($('profileGifts'));
   }catch(e){console.warn('owner_gifts:',e)}finally{asking=false}
 }
 setInterval(owner,4000);
@@ -2247,7 +2247,7 @@ function profile(){
     if(!grid){host.innerHTML='';grid=document.createElement('div');grid.className='gift-grid';host.append(grid)}
     mine.forEach(([id,k,g])=>{const c=document.createElement('div'),on=M.pinned.includes(id);c.className='gift-card'+(on?' pinned':'');c.dataset.mkown=id;c.style.setProperty('--rarity',R[k][1]);
       c.innerHTML=`<div class="gift-orb" ${on?`data-fx="${k}"`:''} style="--rarity:${R[k][1]}"><span class="gift-emoji">${g}</span></div><div class="rarity-drop" style="--rarity:${R[k][1]};margin:8px 0">${R[k][0]}</div><button class="gift-pin-btn">${on?'★ ОТКРЕПИТЬ':'☆ ЗАКРЕПИТЬ НА ОБЛОЖКЕ'}</button>`;
-      c.querySelector('button').onclick=()=>{M.pinned=on?M.pinned.filter(x=>x!==id):[...M.pinned,id];save();profile();decorate($('profileCover'));decorate($('profileGifts'))};
+      c.querySelector('button').onclick=()=>{M.pinned=on?M.pinned.filter(x=>x!==id):[...M.pinned,id];save();profile();decorate($('giftCoverRow'));decorate($('profileGifts'))};
       grid.append(c)});
   }
   const row=$('giftCoverRow');if(!row)return;
@@ -2264,7 +2264,7 @@ let watching=false;
 function watch(){
   const host=$('profileGifts');if(!host||watching)return false;watching=true;
   const o=new MutationObserver(run),go=()=>{o.observe(host,{childList:true});const r=$('giftCoverRow');if(r)o.observe(r,{childList:true})};
-  function run(){o.disconnect();profile();decorate($('profileCover'));decorate(host);go()}
+  function run(){o.disconnect();profile();decorate($('giftCoverRow'));decorate(host);go()}
   run();return true;
 }
 if(!watch()){const t=setInterval(()=>{if(watch())clearInterval(t)},500)}
