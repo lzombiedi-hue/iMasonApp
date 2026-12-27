@@ -2127,5 +2127,148 @@ body.light div:has(>.form>#socEmail){background:rgba(255,255,255,.7);border-colo
 #profileForm input[name]:focus,#unameEd:focus,#lnkName:focus,#lnkUrl:focus{outline:2px solid var(--acid);outline-offset:1px}
 </style>
 <style>.profile-cover::before,.profile-cover::after{content:none!important}</style>
+<style>/* маркет подарков */
+.mission-tabs{flex-wrap:wrap}
+.mk-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.mk-card{border:1px solid color-mix(in srgb,var(--rarity) 55%,transparent);background:color-mix(in srgb,var(--rarity) 12%,transparent);border-radius:26px;padding:16px 10px;text-align:center;backdrop-filter:blur(14px)}
+.mk-card button{width:100%;border-radius:18px;padding:10px;border:1px solid var(--rarity);background:transparent;color:inherit;font:11px var(--mono)}
+.mk-card button:disabled{opacity:.45}
+.mk-card small{display:block;margin:6px 0;opacity:.75}
+.mk-mix{grid-column:1/-1;border:0;color:#fff;background:linear-gradient(120deg,#8b2cf5,#f5c400,#f0353b,#12c2a5,#8b2cf5);background-size:300% 100%;animation:mkflow 8s linear infinite;text-shadow:0 1px 4px #0009}
+.mk-mix button{border-color:#fff;background:#0004;color:#fff}
+.gift-orb[style*="--rarity:#8a4dff"],.gift-orb[style*="--rarity: #8a4dff"]{background:conic-gradient(#8b2cf5,#f5c400,#f0353b,#12c2a5,#8b2cf5)!important}
+@keyframes mkflow{to{background-position:300% 0}}
+.gift-orb[data-fx]{position:relative;overflow:visible!important;isolation:isolate}
+#profileGifts .gift-card[data-mkown]{display:revert!important}
+.gift-orb[data-fx] .gift-emoji{position:relative;z-index:1}
+/* эпический: пульсирующие волны */
+[data-fx=epic]{animation:fxpulse 1.8s ease-out infinite}
+@keyframes fxpulse{0%{box-shadow:0 0 0 0 #b46cffcc}100%{box-shadow:0 0 0 14px #b46cff00}}
+/* легендарный: вращающиеся золотые лучи */
+i.fx{position:absolute;pointer-events:none;border-radius:50%}
+[data-fx=legendary]>.fx{inset:-9px;z-index:-1;background:repeating-conic-gradient(#ffd34e 0 9deg,#0000 9deg 30deg);-webkit-mask:radial-gradient(closest-side,#0000 62%,#000 66%,#0000);mask:radial-gradient(closest-side,#0000 62%,#000 66%,#0000);animation:fxspin 6s linear infinite}
+/* мифический: пламя и искры вверх */
+[data-fx=mythic]{animation:fxfire .7s ease-in-out infinite alternate}
+@keyframes fxfire{from{box-shadow:0 -3px 10px #ff514d,0 -7px 18px #ff9a2e88}to{box-shadow:0 -6px 16px #ff9a2e,0 -13px 26px #ff514daa}}
+[data-fx=mythic]>.fx{width:5px;height:5px;left:22%;top:20%;background:#ffb02e;z-index:2;animation:fxrise 1.3s ease-in infinite}
+[data-fx=mythic]>.fx+.fx{left:68%;animation-delay:.65s}
+@keyframes fxrise{to{transform:translate(4px,-30px) scale(.2);opacity:0}}
+/* инопланетный: наклонная орбита со спутником */
+[data-fx=alien]{animation:fxfloat 2.4s ease-in-out infinite alternate;box-shadow:0 0 16px #55e879}
+@keyframes fxfloat{to{transform:translateY(-6px)}}
+[data-fx=alien]>.fx{inset:-8px;border:1.5px dashed #55e879;z-index:2;animation:fxorbit 3s linear infinite}
+[data-fx=alien]>.fx::after{content:'';position:absolute;top:-4px;left:50%;width:7px;height:7px;border-radius:50%;background:#d6ffe0;box-shadow:0 0 8px #55e879}
+@keyframes fxorbit{from{transform:rotate(-20deg) scaleY(.4) rotate(0)}to{transform:rotate(-20deg) scaleY(.4) rotate(360deg)}}
+/* супермикс: радужное кольцо и звёздочки */
+[data-fx=mix]{box-shadow:0 0 14px #8b2cf5,0 0 26px #12c2a588}
+[data-fx=mix]>.fx{inset:-6px;background:conic-gradient(#8b2cf5,#f5c400,#f0353b,#12c2a5,#8b2cf5);-webkit-mask:radial-gradient(closest-side,#0000 82%,#000 85%);mask:radial-gradient(closest-side,#0000 82%,#000 85%);z-index:-1;animation:fxspin 2s linear infinite}
+[data-fx=mix]>.fx+.fx{inset:-13px;background:none;-webkit-mask:none;mask:none;z-index:2;animation-duration:4s;animation-direction:reverse}
+[data-fx=mix]>.fx+.fx::before,[data-fx=mix]>.fx+.fx::after{content:'✦';position:absolute;left:0;top:0;font-size:11px;color:#f5c400;text-shadow:0 0 6px #f0353b}
+[data-fx=mix]>.fx+.fx::after{left:auto;top:auto;right:0;bottom:0;color:#12c2a5}
+@keyframes fxspin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.mk-mix,.gift-orb[data-fx],i.fx{animation:none!important}}
+</style>
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const KEY='masonapp_market_v1';
+const R={epic:['ЭПИЧЕСКИЙ','#b46cff'],legendary:['ЛЕГЕНДАРНЫЙ','#ffd34e'],mythic:['МИФИЧЕСКИЙ','#ff514d'],alien:['ИНОПЛАНЕТНЫЙ','#55e879'],mix:['СУПЕРМИКС','#8a4dff']};
+const svg=(fallback,body)=>`<svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true">${body}</svg><span style="font-size:0">${fallback}</span>`;
+const EYE=svg('👁','<path d="M24 4 45 42H3Z" fill="#1b1408" stroke="#ffd34e" stroke-width="3" stroke-linejoin="round"/><path d="M13 29q11-12 22 0-11 12-22 0Z" fill="#fff"/><circle cx="24" cy="29" r="5" fill="#12c2a5"/><circle cx="24" cy="29" r="2.2" fill="#000"/>');
+const SEAL=svg('✡️','<circle cx="24" cy="24" r="21" fill="#140d24" stroke="#f5c400" stroke-width="2"/><path d="M24 7 39 33H9ZM24 41 9 15h30Z" fill="none" stroke="#12c2a5" stroke-width="2.4"/><circle cx="24" cy="24" r="5" fill="#f0353b"/>');
+const HOLE=svg('🌀','<ellipse cx="24" cy="24" rx="22" ry="8" fill="none" stroke="#f5c400" stroke-width="4" transform="rotate(-18 24 24)"/><circle cx="24" cy="24" r="11" fill="#000" stroke="#b46cff" stroke-width="3"/><path d="M5 30q19 8 38-12" fill="none" stroke="#f0353b" stroke-width="3" stroke-linecap="round"/>');
+const ITEMS=[['k1','epic','🎩',3],['k6','epic','🗝️',4],['k7','epic','🕯️',5],
+['k2','legendary','🏆',7],['k8','legendary','👑',9],['k9','legendary','📜',11],
+['k3','mythic','🐉',15],['k10','mythic','🔥',18],['k11','mythic','🐦‍🔥',22],['k16','mythic',SEAL,26],
+['k4','alien','👾',30],['k12','alien','🛸',35],['k13','alien','🪐',40],
+['k17','epic','🎭',6],['k18','epic','🧭',8],['k19','legendary','⚔️',13],['k20','legendary','🦅',16],['k21','mythic','🐺',28],['k22','mythic','🦂',32],['k23','alien','🧬',45],['k24','alien','🌌',50],
+['k5','mix','💎',60],['k14','mix',EYE,75],['k15','mix',HOLE,90]];
+const END=new Date(2027,1,1); /* супермикс продаётся по 31 января 2027 */
+const MARK='\u2063';
+ITEMS.forEach(x=>{x[2]=x[2].startsWith('<svg')?x[2].replace('</span>',MARK+'</span>'):x[2]+MARK});
+const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+let M=read(KEY,{});M={owned:M.owned||[],pinned:M.pinned||[],spent:M.spent||0};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(M));return true}catch(e){return false}};
+const balance=()=>Math.max(0,(read('mx_daily',{}).got||0)-M.spent);
+let armed='';
+function draw(){
+  const host=$('mkList');if(!host)return;
+  host.innerHTML=`<p>Баланс: <b>${balance()}</b> редких теорий. Сами теории остаются у тебя.</p><div class="mk-grid">`+[...ITEMS].sort((a,b)=>Object.keys(R).indexOf(a[1])-Object.keys(R).indexOf(b[1])||a[3]-b[3]).map(([id,k,g,price])=>{
+    const own=M.owned.includes(id),over=k==='mix'&&Date.now()>=END,poor=balance()<price;
+    const text=own?'КУПЛЕНО':over?'ПРОДАЖИ ЗАКРЫТЫ':poor?`НУЖНО ${price}`:armed===id?`ПОДТВЕРДИТЬ: ${price}`:`КУПИТЬ ЗА ${price}`;
+    return `<div class="mk-card ${k==='mix'?'mk-mix':''}" style="--rarity:${R[k][1]}"><span class="gift-orb" data-fx="${k}" style="--rarity:${R[k][1]}"><span class="gift-emoji">${g}</span></span><small>${R[k][0]}${k==='mix'?' · ЛИМИТКА до 31.01.2027':''}</small><button data-mk="${id}" ${own||over||poor?'disabled':''}>${text}</button></div>`}).join('')+'</div>';
+  host.querySelectorAll('button[data-mk]').forEach(b=>b.onclick=()=>buy(b.dataset.mk));
+  decorate(host);
+}
+function buy(id){
+  const it=ITEMS.find(x=>x[0]===id);
+  if(!it||M.owned.includes(id)||balance()<it[3]||(it[1]==='mix'&&Date.now()>=END))return;
+  if(armed!==id){armed=id;draw();return}
+  armed='';M.owned.push(id);M.spent+=it[3];save();draw();profile();decorate($('profileCover'));decorate($('profileGifts'));toast('ПОДАРОК КУПЛЕН: '+R[it[1]][0]);
+}
+const decorate=root=>root&&root.querySelectorAll('[data-fx]').forEach(o=>{if(o.querySelector('i.fx'))return;const n={legendary:1,mythic:2,alien:1,mix:2}[o.dataset.fx]||0;for(let j=0;j<n;j++){const i=document.createElement('i');i.className='fx';o.append(i)}});
+/* око владельца: право на него хранится в Supabase (таблица owner_gifts) */
+let checked='',asking=false;
+async function owner(){
+  if(asking||typeof SOC==='undefined'||!SOC.on||!SOC.uid||typeof sb==='undefined'||SOC.uid===checked)return;
+  const uid=SOC.uid;asking=true;
+  try{
+    const {data,error}=await sb.from('owner_gifts').select('gift_id').eq('user_id',uid);
+    if(error||!Array.isArray(data)||uid!==SOC.uid)return;
+    checked=uid;
+    const mine=data.some(x=>x.gift_id==='k14'),has=M.owned.includes('k14');
+    if(mine&&!has){M.owned.push('k14');M.gifted=true}
+    else if(!mine&&M.gifted){M.owned=M.owned.filter(x=>x!=='k14');M.pinned=M.pinned.filter(x=>x!=='k14');M.gifted=false}
+    else return;
+    save();draw();profile();decorate($('profileCover'));decorate($('profileGifts'));
+  }catch(e){console.warn('owner_gifts:',e)}finally{asking=false}
+}
+setInterval(owner,4000);
+/* эффекты в профиле друга: и на орбите, и в коллекции */
+const byText=new Map(ITEMS.map(x=>{const d=document.createElement('div');d.innerHTML=x[2];return[d.textContent,x]}));
+function friend(){
+  document.querySelectorAll('#modalContent :is(#fpGifts,.gift-wall) .gift-orb:not([data-friend])').forEach(o=>{
+    const em=o.querySelector('.gift-emoji'),it=em&&byText.get(em.textContent);if(!it)return;
+    o.dataset.friend='1';em.innerHTML=it[2];
+    const card=o.closest('.gift-card');
+    if(!card||card.classList.contains('pinned'))o.dataset.fx=it[1];
+  });
+  decorate($('modalContent'));
+}
+new MutationObserver(friend).observe($('modalContent'),{childList:true});
+/* купленные подарки в профиле и на обложке */
+function profile(){
+  const host=$('profileGifts');if(!host)return;
+  const mine=ITEMS.filter(x=>M.owned.includes(x[0]));
+  host.querySelectorAll('[data-mkown]').forEach(e=>e.remove());
+  if(mine.length){
+    let grid=host.querySelector('.gift-grid');
+    if(!grid){host.innerHTML='';grid=document.createElement('div');grid.className='gift-grid';host.append(grid)}
+    mine.forEach(([id,k,g])=>{const c=document.createElement('div'),on=M.pinned.includes(id);c.className='gift-card'+(on?' pinned':'');c.dataset.mkown=id;c.style.setProperty('--rarity',R[k][1]);
+      c.innerHTML=`<div class="gift-orb" ${on?`data-fx="${k}"`:''} style="--rarity:${R[k][1]}"><span class="gift-emoji">${g}</span></div><div class="rarity-drop" style="--rarity:${R[k][1]};margin:8px 0">${R[k][0]}</div><button class="gift-pin-btn">${on?'★ ОТКРЕПИТЬ':'☆ ЗАКРЕПИТЬ НА ОБЛОЖКЕ'}</button>`;
+      c.querySelector('button').onclick=()=>{M.pinned=on?M.pinned.filter(x=>x!==id):[...M.pinned,id];save();profile();decorate($('profileCover'));decorate($('profileGifts'))};
+      grid.append(c)});
+  }
+  const row=$('giftCoverRow');if(!row)return;
+  row.querySelectorAll('[data-mkown]').forEach(e=>e.remove());
+  mine.filter(x=>M.pinned.includes(x[0])).forEach(([id,k,g])=>{const o=document.createElement('span');o.className='gift-orb';o.dataset.mkown=id;o.dataset.fx=k;o.style.setProperty('--rarity',R[k][1]);o.title=R[k][0];o.innerHTML=`<span class="gift-emoji">${g}</span>`;row.append(o)});
+}
+const prev=window.masonMissionTab;
+window.masonMissionTab=name=>{const m=name==='market';prev(m?'none':name);if($('mkList')){$('mkList').style.display=m?'':'none';$('mkTab').classList.toggle('active',m)}armed='';if(m)draw()};
+new MutationObserver(()=>{const a=$('mxTab');if(!a||$('mkTab'))return;
+  const b=document.createElement('button');b.id='mkTab';b.textContent='МАРКЕТ';b.onclick=()=>window.masonMissionTab('market');a.after(b);
+  const d=document.createElement('div');d.id='mkList';d.style.display='none';$('modalContent').append(d)}).observe($('modalContent'),{childList:true,subtree:true});
+/* основной код перерисовывает коллекцию, после этого возвращаем покупки */
+let watching=false;
+function watch(){
+  const host=$('profileGifts');if(!host||watching)return false;watching=true;
+  const o=new MutationObserver(run),go=()=>{o.observe(host,{childList:true});const r=$('giftCoverRow');if(r)o.observe(r,{childList:true})};
+  function run(){o.disconnect();profile();decorate($('profileCover'));decorate(host);go()}
+  run();return true;
+}
+if(!watch()){const t=setInterval(()=>{if(watch())clearInterval(t)},500)}
+})();
+</script>
 </body>
 </html> 
