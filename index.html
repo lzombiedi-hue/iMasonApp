@@ -1066,7 +1066,8 @@ const missions=[
 {id:'m17',text:'Добавь пять друзей в MasonApp.',gift:'🪖',rarity:'legendary',kind:'friends5'},
 {id:'m18',text:'Найди через поиск три разные темы.',gift:'🫧',rarity:'legendary',kind:'search3'},
 {id:'m19',text:'Добавь десять разных теорий в избранное.',gift:'🔮',rarity:'alien',kind:'favorites10'},
-{id:'m20',text:'Добавь семь друзей в MasonApp.',gift:'🛸',rarity:'alien',kind:'friends7'}
+{id:'m20',text:'Добавь семь друзей в MasonApp.',gift:'🛸',rarity:'alien',kind:'friends7'},
+{id:'m21',text:'Прочитай десять разных теорий.',gift:'🍼',rarity:'mythic',kind:'read10'}
 ];
 let state={owned:[],pinned:[],completed:[],stats:{reads:[],searches:[],news:[]},lastOpen:'',streak:0,referrals:0};
 try{state={...state,...JSON.parse(localStorage.getItem(KEY)||'{}')};state.stats={reads:[],searches:[],news:[],...(state.stats||{})}}catch(e){}
@@ -1099,6 +1100,7 @@ function condition(id){
  case 'm18':return state.stats.searches.length>=3;
  case 'm19':return fav.length>=10;
  case 'm20':return getFriends()>=7;
+ case 'm21':return state.stats.reads.length>=10;
  default:return false;
  }
 }
@@ -2337,7 +2339,7 @@ const ITEMS=[['k1','epic','🎩',3],['k6','epic','🗝️',4],['k7','epic','🕯
 ['k3','mythic','🐉',15],['k10','mythic','🔥',18],['k11','mythic','🐦‍🔥',22],['k16','mythic',SEAL,26],
 ['k4','alien','👾',30],['k12','alien','🛸',35],['k13','alien','🪐',40],
 ['k17','epic','🎭',6],['k18','epic','🧭',8],['k19','legendary','⚔️',13],['k20','legendary','🦅',16],['k21','mythic','🐺',28],['k22','mythic','🦂',32],['k23','alien','🧬',45],['k24','alien','🌌',50],
-['k5','mix','💎',60],['k14','mix',EYE,75],['k15','mix',HOLE,90],
+['k5','mix','🍼',60],['k14','mix',EYE,75],['k15','mix',HOLE,90],
 ['k25','epic','🗿',9],['k26','epic','💤',10],['k27','epic','🐾',11],['k28','epic','🧸',12],
 ['k29','legendary','🍭',18],['k30','legendary','👁️',20],['k31','legendary','🌍',22],
 ['k32','mythic','🦄',34],['k33','mythic','🧝‍♀️',36],['k34','mythic','🌈',38],
