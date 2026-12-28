@@ -1614,7 +1614,7 @@ function linksWindow(u,links){
   const o=document.createElement('div');o.className='fp-sheet';
   o.innerHTML=`<div class="fp-glass" role="dialog" aria-modal="true"><div class="fp-head"><b>Ссылки ${esc(socName(u))}</b><button class="fp-x" aria-label="Закрыть">✕</button></div>${links.map(l=>`<a class="fp-item" target="_blank" rel="noopener" href="${/^https?:/i.test(l[1])?esc(l[1]):'#'}">${esc(l[0])}</a>`).join('')||'<p>Ссылок пока нет.</p>'}</div>`;
   o.onclick=e=>{if(e.target===o||e.target.closest('.fp-x'))o.remove()};
-  document.body.append(o);
+  o.classList.add('fp-linkwin');document.body.append(o);
 }
 function profile(u){
   const p=(SOC.th[u]?.items||[]).find(x=>x&&x.id===PID)||{},n=theoriesOf(u).length,f=col(p.frame),pins=(p.pins||[]).slice(0,3);
@@ -2277,11 +2277,11 @@ body.light div:has(>.form>#socEmail){background:rgba(255,255,255,.7);border-colo
 i.fx{position:absolute;pointer-events:none;border-radius:50%}
 [data-fx=legendary]>.fx{inset:-9px;z-index:-1;background:repeating-conic-gradient(#ffd34e 0 9deg,#0000 9deg 30deg);-webkit-mask:radial-gradient(closest-side,#0000 62%,#000 66%,#0000);mask:radial-gradient(closest-side,#0000 62%,#000 66%,#0000);animation:fxspin 6s linear infinite}
 /* мифический: пламя и искры вверх */
-[data-fx=mythic]{animation:fxfire .7s ease-in-out infinite alternate}
-@keyframes fxfire{from{box-shadow:0 -3px 10px #ff514d,0 -7px 18px #ff9a2e88}to{box-shadow:0 -6px 16px #ff9a2e,0 -13px 26px #ff514daa}}
-[data-fx=mythic]>.fx{width:5px;height:5px;left:22%;top:20%;background:#ffb02e;z-index:2;animation:fxrise 1.3s ease-in infinite}
-[data-fx=mythic]>.fx+.fx{left:68%;animation-delay:.65s}
-@keyframes fxrise{to{transform:translate(4px,-30px) scale(.2);opacity:0}}
+[data-fx=mythic]{animation:fxfire 3s ease-in-out infinite}
+@keyframes fxfire{0%,100%{box-shadow:0 0 10px #ff514d,0 0 20px #ff514d66}50%{box-shadow:0 0 14px #ff514d,0 0 30px #c4101899}}
+[data-fx=mythic]>.fx{position:absolute;inset:-6px;width:auto;height:auto;left:-6px;top:-6px;right:-6px;bottom:-6px;border-radius:50%;pointer-events:none;z-index:2;background:conic-gradient(#ff514d00,#ff514d 25%,#ffc2b0 32%,#ff514d00 50%,#c4101800 55%,#ff2a2a 80%,#ff514d00);-webkit-mask:radial-gradient(closest-side,#0000 80%,#000 84%,#000 93%,#0000);mask:radial-gradient(closest-side,#0000 80%,#000 84%,#000 93%,#0000);animation:fxmyth 2.8s linear infinite}
+[data-fx=mythic]>.fx+.fx{inset:-11px;left:-11px;top:-11px;right:-11px;bottom:-11px;background:repeating-conic-gradient(#ff7a6b 0 3deg,#0000 3deg 45deg);-webkit-mask:radial-gradient(closest-side,#0000 89%,#000 92%,#000 97%,#0000);mask:radial-gradient(closest-side,#0000 89%,#000 92%,#000 97%,#0000);animation:fxmyth 7s linear infinite reverse}
+@keyframes fxmyth{to{transform:rotate(1turn)}}
 /* инопланетный: наклонная орбита со спутником */
 [data-fx=alien]{animation:fxfloat 2.4s ease-in-out infinite alternate;box-shadow:0 0 16px #55e879}
 @keyframes fxfloat{to{transform:translateY(-6px)}}
@@ -2307,12 +2307,17 @@ const svg=(fallback,body)=>`<svg viewBox="0 0 48 48" width="34" height="34" aria
 const EYE=svg('👁','<path d="M24 4 45 42H3Z" fill="#1b1408" stroke="#ffd34e" stroke-width="3" stroke-linejoin="round"/><path d="M13 29q11-12 22 0-11 12-22 0Z" fill="#fff"/><circle cx="24" cy="29" r="5" fill="#12c2a5"/><circle cx="24" cy="29" r="2.2" fill="#000"/>');
 const SEAL=svg('✡️','<circle cx="24" cy="24" r="21" fill="#140d24" stroke="#f5c400" stroke-width="2"/><path d="M24 7 39 33H9ZM24 41 9 15h30Z" fill="none" stroke="#12c2a5" stroke-width="2.4"/><circle cx="24" cy="24" r="5" fill="#f0353b"/>');
 const HOLE=svg('🌀','<ellipse cx="24" cy="24" rx="22" ry="8" fill="none" stroke="#f5c400" stroke-width="4" transform="rotate(-18 24 24)"/><circle cx="24" cy="24" r="11" fill="#000" stroke="#b46cff" stroke-width="3"/><path d="M5 30q19 8 38-12" fill="none" stroke="#f0353b" stroke-width="3" stroke-linecap="round"/>');
+const MASON=svg('📐','<circle cx="24" cy="24" r="23" fill="#14100a" stroke="#f5c400" stroke-width="1.5"/><g fill="none" stroke="#ffd34e" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 40 24 9l11 31"/><path d="M8 22l16 16 16-16"/></g><circle cx="24" cy="9" r="3.4" fill="#ffe9a3"/><text x="24" y="30" text-anchor="middle" font-family="Georgia,serif" font-size="12" font-weight="700" fill="#12c2a5">G</text>');
 const ITEMS=[['k1','epic','🎩',3],['k6','epic','🗝️',4],['k7','epic','🕯️',5],
 ['k2','legendary','🏆',7],['k8','legendary','👑',9],['k9','legendary','📜',11],
 ['k3','mythic','🐉',15],['k10','mythic','🔥',18],['k11','mythic','🐦‍🔥',22],['k16','mythic',SEAL,26],
 ['k4','alien','👾',30],['k12','alien','🛸',35],['k13','alien','🪐',40],
 ['k17','epic','🎭',6],['k18','epic','🧭',8],['k19','legendary','⚔️',13],['k20','legendary','🦅',16],['k21','mythic','🐺',28],['k22','mythic','🦂',32],['k23','alien','🧬',45],['k24','alien','🌌',50],
-['k5','mix','💎',60],['k14','mix',EYE,75],['k15','mix',HOLE,90]];
+['k5','mix','💎',60],['k14','mix',EYE,75],['k15','mix',HOLE,90],
+['k25','epic','🗿',9],['k26','epic','💤',10],['k27','epic','🐾',11],['k28','epic','🧸',12],
+['k29','legendary','🍭',18],['k30','legendary','👁️',20],['k31','legendary','🌍',22],
+['k32','mythic','🦄',34],['k33','mythic','🧝‍♀️',36],['k34','mythic','🌈',38],
+['k35','alien','☣️',55],['k36','alien','👽',60],['k37','mix',MASON,100]];
 const END=new Date(2027,1,1); /* супермикс продаётся по 31 января 2027 */
 const MARK='\u2063';
 ITEMS.forEach(x=>{x[2]=x[2].startsWith('<svg')?x[2].replace('</span>',MARK+'</span>'):x[2]+MARK});
@@ -2354,6 +2359,15 @@ async function owner(){
   }catch(e){console.warn('owner_gifts:',e)}finally{asking=false}
 }
 setInterval(owner,4000);
+/* личные подарки @gekssoral: 🧬 и мифическая звезда Давида */
+setInterval(()=>{
+  if(typeof SOC==='undefined'||!SOC.on||!SOC.uid||!SOC.myun)return;
+  const me=String(SOC.myun).replace(/^@/,'').toLowerCase()==='gekssoral',got=read('mx_own_gifts',[]);
+  let add=[];
+  if(me){add=['k23','k16'].filter(x=>!M.owned.includes(x));if(!add.length)return;M.owned.push(...add);localStorage.setItem('mx_own_gifts',JSON.stringify([...got,...add]))}
+  else{if(!got.length)return;M.owned=M.owned.filter(x=>!got.includes(x));M.pinned=M.pinned.filter(x=>!got.includes(x));localStorage.removeItem('mx_own_gifts')}
+  save();draw();profile();decorate($('giftCoverRow'));decorate($('profileGifts'));
+},3000);
 /* подарок от ока: из тех, что покупаются за теории (без супермикса) */
 window.masonRareGift=()=>{const l=ITEMS.filter(x=>x[1]!=='mix'&&!M.owned.includes(x[0]));if(!l.length)return null;const [id,k,g]=l[Math.floor(Math.random()*l.length)];M.owned.push(id);save();profile();decorate($('giftCoverRow'));decorate($('profileGifts'));return{icon:g,color:R[k][1],label:R[k][0]}};
 /* эффекты в профиле друга: и на орбите, и в коллекции */
@@ -2631,6 +2645,13 @@ openTheory=function(id){prev.apply(this,arguments);const t=all().find(x=>x.id===
 .dm-sheet.dm-full .dm-box{position:fixed;inset:0;width:100%;max-width:none;height:100dvh;max-height:none;margin:0;border:0;border-radius:0;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;padding-top:calc(12px + env(safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px));padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
 .dm-sheet.dm-full .dm-wrap{flex:1;min-height:0;height:auto;margin-top:8px}
 .dm-full .dm-list{overscroll-behavior:contain}
+</style>
+<style>/* окна значка и ссылок по теме */
+body:not(.light) #gWin div,body:not(.light) .fp-linkwin .fp-glass{background:#18221feb;color:#f1f5f3;border-color:#ffffff2e;box-shadow:0 20px 60px #000a,inset 0 1px 1px #ffffff1f}
+body:not(.light) #gWin button{background:#ffffff17;color:#4da3ff}
+body:not(.light) .fp-linkwin .fp-x{background:#ffffff1f;color:#fff}
+body:not(.light) .fp-linkwin .fp-item{background:#ffffff17;color:#fff}
+body:not(.light) .fp-linkwin .fp-item small{color:#aab5b0}
 </style>
 </body>
 </html> 
