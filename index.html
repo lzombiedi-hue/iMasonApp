@@ -1279,7 +1279,6 @@ title.onclick=()=>{const n=reads();sheet('<h2>Титулы</h2><p>Прочита
  const box=el('div','mx-row');box.innerHTML='<b>Эксклюзив @gekssoral</b>';
  const line2=(cls,text,on,fn)=>{const d=el('div',''),b=el('button','ios small','',on?'Выбрано':'Выбрать');d.style.marginTop='10px';b.onclick=()=>{fn();paint();title.onclick()};d.append(el('span',cls,'',text),' ',b);box.append(d)};
  XT.forEach(x=>line2('mx-title gkx',x,title.textContent===x,()=>put('mx_title',x)));
- line2('mx-title gkx','рамка «Корона ложи»',get('mx_xframe',1)===1,()=>put('mx_xframe',1));
  $('modalContent').append(box)};
 links.onclick=()=>{sheet('<h2>Ссылки</h2><div id="mxL"></div>');const L=typeof LINKS!=='undefined'?LINKS:[];
  if(!L.length)$('mxL').textContent='Ссылок пока нет. Добавь их через ✎.';
@@ -1299,8 +1298,14 @@ const hide=()=>acc&&acc.classList.toggle('mx-hide',!!(typeof SOC!=='undefined'&&
 if(acc)new MutationObserver(hide).observe(acc,{childList:true});hide();
 const edit=window.openProfileEditor;
 window.openProfileEditor=function(){edit.apply(this,arguments);const m=$('modalContent'),n=reads();
- const d=el('div','');d.innerHTML='<p class="meta">РАМКА АВАТАРКИ</p><div class="mx-fr">'+[[0,'без рамки','#777']].concat(F).map(x=>`<button type="button" data-v="${x[0]}" style="--f:${x[2]}" class="${get('mx_frame',0)===x[0]?'on':''}" ${n<x[0]?'disabled':''}>${x[1]}${n<x[0]?' 🔒'+x[0]:''}</button>`).join('')+'</div>';
- m.append(d);d.querySelectorAll('button').forEach(b=>b.onclick=()=>{put('mx_frame',+b.dataset.v);put('mx_xframe',0);d.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));paint()});
+ const d=el('div','');d.innerHTML='<p class="meta">РАМКА АВАТАРКИ</p><div class="mx-fr">'+[[0,'без рамки','#777']].concat(F).map(x=>`<button type="button" data-v="${x[0]}" style="--f:${x[2]}" class="${!(SOC?.myun&&/^@?gekssoral$/i.test(SOC.myun)&&get('mx_xframe',1)===1)&&get('mx_frame',0)===x[0]?'on':''}" ${n<x[0]?'disabled':''}>${x[1]}${n<x[0]?' 🔒'+x[0]:''}</button>`).join('')+'</div>';
+ m.append(d);d.querySelectorAll('button').forEach(b=>b.onclick=()=>{put('mx_frame',+b.dataset.v);put('mx_xframe',0);d.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));m.querySelector('.gkx-pick')?.classList.remove('on');paint()});
+ if(typeof SOC!=='undefined'&&SOC.on&&/^@?gekssoral$/i.test(SOC.myun||'')){
+  const p=el('button','gkx-pick'+(get('mx_xframe',1)===1?' on':''));p.type='button';
+  p.innerHTML='<span class="mx-ava gkx"><img alt=""></span><span>Корона ложи</span>';
+  p.querySelector('img').src=$('profileAvatar').src;
+  p.onclick=()=>{put('mx_xframe',1);d.querySelectorAll('button').forEach(x=>x.classList.remove('on'));p.classList.add('on');paint()};
+  d.append(p)}
  if(acc&&SOC.on){const a=el('div','mx-row');a.innerHTML=acc.innerHTML;m.append(a)}};
 
 /* редкие теории: отдельный список, не попадает в поиск и закрепление */
@@ -2337,8 +2342,9 @@ const ITEMS=[['k1','epic','🎩',3],['k6','epic','🗝️',4],['k7','epic','🕯
 ['k29','legendary','🍭',18],['k30','legendary','👁️',20],['k31','legendary','🌍',22],
 ['k32','mythic','🦄',34],['k33','mythic','🧝‍♀️',36],['k34','mythic','🌈',38],
 ['k35','alien','☣️',55],['k36','alien','👽',60],['k37','mix',MASON,100]];
-const KEYG=svg('🏛️','<path d="M24 2 40 26H8Z" fill="#14100a" stroke="#ffe14d" stroke-width="2.6" stroke-linejoin="round"/><path d="M15 19q9-9 18 0-9 9-18 0Z" fill="#fff6b0"/><circle cx="24" cy="19" r="3.6" fill="#2ff0c0"/><circle cx="24" cy="19" r="1.6" fill="#000"/><path d="M24 26v19" stroke="#b46cff" stroke-width="4" stroke-linecap="round"/><path d="M24 36h9" stroke="#4db8ff" stroke-width="4" stroke-linecap="round"/><path d="M24 43h7" stroke="#ff4d4d" stroke-width="4" stroke-linecap="round"/>');
-ITEMS.push(['k38','mix',KEYG,0]); /* «Ключ Великой Ложи», только @gekssoral */
+R.lodge=['МАГИСТЕРСКИЙ','#2ff0c0'];
+const CIPHER=svg('🔏','<g class="cph"><circle class="c1" cx="24" cy="24" r="21" fill="none" stroke="#2ff0c0" stroke-width="4" stroke-dasharray="3 3.6"/><circle class="c2" cx="24" cy="24" r="15" fill="none" stroke="#b46cff" stroke-width="3.5" stroke-dasharray="11 4 3 4"/><circle class="c1" cx="24" cy="24" r="9.5" fill="#07131a" stroke="#ffe14d" stroke-width="2" stroke-dasharray="7 3"/><circle cx="24" cy="22" r="3" fill="#fff6b0"/><path d="M22.5 23h3l1.5 7h-6Z" fill="#fff6b0"/></g>');
+ITEMS.push(['k38','lodge',CIPHER,0]); /* «Шифр Магистра», только @gekssoral */
 const END=new Date(2027,1,1); /* супермикс продаётся по 31 января 2027 */
 const MARK='\u2063';
 ITEMS.forEach(x=>{x[2]=x[2].startsWith('<svg')?x[2].replace('</span>',MARK+'</span>'):x[2]+MARK});
@@ -2352,7 +2358,7 @@ function draw(){
   host.innerHTML=`<p>Баланс: <b>${balance()}</b> редких теорий. Сами теории остаются у тебя.</p><div class="mk-grid">`+ITEMS.filter(x=>x[0]!=='k38'||M.owned.includes('k38')).sort((a,b)=>Object.keys(R).indexOf(a[1])-Object.keys(R).indexOf(b[1])||a[3]-b[3]).map(([id,k,g,price])=>{
     const own=M.owned.includes(id),over=k==='mix'&&Date.now()>=END,poor=balance()<price;
     const text=own?'КУПЛЕНО':over?'ПРОДАЖИ ЗАКРЫТЫ':poor?`НУЖНО ${price}`:armed===id?`ПОДТВЕРДИТЬ: ${price}`:`КУПИТЬ ЗА ${price}`;
-    return `<div class="mk-card ${k==='mix'?'mk-mix':''}" style="--rarity:${R[k][1]}"><span class="gift-orb" data-fx="${k}" style="--rarity:${R[k][1]}"><span class="gift-emoji">${g}</span></span><small>${R[k][0]}${id==='k38'?' · КЛЮЧ ВЕЛИКОЙ ЛОЖИ, только @gekssoral':k==='mix'?' · ЛИМИТКА до 31.01.2027':''}</small><button data-mk="${id}" ${own||over||poor?'disabled':''}>${text}</button></div>`}).join('')+'</div>';
+    return `<div class="mk-card ${k==='mix'?'mk-mix':''}" style="--rarity:${R[k][1]}"><span class="gift-orb" data-fx="${k}" style="--rarity:${R[k][1]}"><span class="gift-emoji">${g}</span></span><small>${R[k][0]}${id==='k38'?' · ШИФР МАГИСТРА, только @gekssoral':k==='mix'?' · ЛИМИТКА до 31.01.2027':''}</small><button data-mk="${id}" ${own||over||poor?'disabled':''}>${text}</button></div>`}).join('')+'</div>';
   host.querySelectorAll('button[data-mk]').forEach(b=>b.onclick=()=>buy(b.dataset.mk));
   decorate(host);
 }
@@ -2362,7 +2368,7 @@ function buy(id){
   if(armed!==id){armed=id;draw();return}
   armed='';M.owned.push(id);M.spent+=it[3];save();draw();profile();decorate($('giftCoverRow'));decorate($('profileGifts'));toast('ПОДАРОК КУПЛЕН: '+R[it[1]][0]);
 }
-const decorate=root=>root&&root.querySelectorAll('[data-fx]').forEach(o=>{if(o.querySelector('i.fx'))return;const n={legendary:1,mythic:2,alien:1,mix:2}[o.dataset.fx]||0;for(let j=0;j<n;j++){const i=document.createElement('i');i.className='fx';o.append(i)}});
+const decorate=root=>root&&root.querySelectorAll('[data-fx]').forEach(o=>{if(o.querySelector('i.fx'))return;const n={legendary:1,mythic:2,alien:1,mix:2,lodge:3}[o.dataset.fx]||0;for(let j=0;j<n;j++){const i=document.createElement('i');i.className='fx';o.append(i)}});
 /* око владельца: право на него хранится в Supabase (таблица owner_gifts) */
 let checked='',asking=false;
 async function owner(){
@@ -2390,7 +2396,7 @@ setInterval(()=>{
   save();draw();profile();decorate($('giftCoverRow'));decorate($('profileGifts'));
 },3000);
 /* подарок от ока: из тех, что покупаются за теории (без супермикса) */
-window.masonRareGift=()=>{const l=ITEMS.filter(x=>x[1]!=='mix'&&!M.owned.includes(x[0]));if(!l.length)return null;const [id,k,g]=l[Math.floor(Math.random()*l.length)];M.owned.push(id);save();profile();decorate($('giftCoverRow'));decorate($('profileGifts'));return{icon:g,color:R[k][1],label:R[k][0]}};
+window.masonRareGift=()=>{const l=ITEMS.filter(x=>x[1]!=='mix'&&x[1]!=='lodge'&&!M.owned.includes(x[0]));if(!l.length)return null;const [id,k,g]=l[Math.floor(Math.random()*l.length)];M.owned.push(id);save();profile();decorate($('giftCoverRow'));decorate($('profileGifts'));return{icon:g,color:R[k][1],label:R[k][0]}};
 /* эффекты в профиле друга: и на орбите, и в коллекции */
 const byText=new Map(ITEMS.map(x=>{const d=document.createElement('div');d.innerHTML=x[2];return[d.textContent,x]}));
 function friend(){
@@ -2412,7 +2418,7 @@ function profile(){
     let grid=host.querySelector('.gift-grid');
     if(!grid){host.innerHTML='';grid=document.createElement('div');grid.className='gift-grid';host.append(grid)}
     mine.forEach(([id,k,g])=>{const c=document.createElement('div'),on=M.pinned.includes(id);c.className='gift-card'+(on?' pinned':'');c.dataset.mkown=id;c.style.setProperty('--rarity',R[k][1]);
-      c.innerHTML=`<div class="gift-orb" ${on?`data-fx="${k}"`:''} style="--rarity:${R[k][1]}"><span class="gift-emoji">${g}</span></div><div class="rarity-drop" style="--rarity:${R[k][1]};margin:8px 0">${id==='k38'?'КЛЮЧ ВЕЛИКОЙ ЛОЖИ':R[k][0]}</div><button class="gift-pin-btn">${on?'★ ОТКРЕПИТЬ':'☆ ЗАКРЕПИТЬ НА ОБЛОЖКЕ'}</button>`;
+      c.innerHTML=`<div class="gift-orb" ${on?`data-fx="${k}"`:''} style="--rarity:${R[k][1]}"><span class="gift-emoji">${g}</span></div><div class="rarity-drop" style="--rarity:${R[k][1]};margin:8px 0">${id==='k38'?'ШИФР МАГИСТРА':R[k][0]}</div><button class="gift-pin-btn">${on?'★ ОТКРЕПИТЬ':'☆ ЗАКРЕПИТЬ НА ОБЛОЖКЕ'}</button>`;
       c.querySelector('button').onclick=()=>{M.pinned=on?M.pinned.filter(x=>x!==id):[...M.pinned,id];save();profile();decorate($('giftCoverRow'));decorate($('profileGifts'))};
       grid.append(c)});
   }
@@ -2681,6 +2687,33 @@ body:not(.light) .fp-linkwin .fp-item small{color:#aab5b0}
 .mx-ava.gkx::before{content:'';position:absolute;inset:-4px;border-radius:50%;pointer-events:none;background:conic-gradient(#4db8ff,#b46cff,#ff4d4d,#ffe14d,#fff6b0,#2ff0c0,#b9b9b9,#4db8ff);-webkit-mask:radial-gradient(closest-side,#0000 calc(100% - 9px),#000 calc(100% - 8px));mask:radial-gradient(closest-side,#0000 calc(100% - 9px),#000 calc(100% - 8px));animation:gkxr 7s linear infinite}
 @keyframes gkx{to{background-position:200% 0}}@keyframes gkxr{to{transform:rotate(1turn)}}
 @media(prefers-reduced-motion:reduce){.mx-title.gkx,.mx-ava.gkx::before{animation:none}}
+</style>
+<style>
+/* рамка «Корона ложи»: око на вершине кольца и выбор в редакторе */
+.mx-ava.gkx::after{content:'';position:absolute;left:50%;top:-20px;width:36px;height:31px;margin-left:-18px;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 34'%3E%3Cpath d='M20 2 38 31H2Z' fill='%2314100a' stroke='%23ffe14d' stroke-width='3' stroke-linejoin='round'/%3E%3Cpath d='M9 22q11-11 22 0-11 10-22 0Z' fill='%23fff6b0'/%3E%3Ccircle cx='20' cy='22' r='4' fill='%232ff0c0'/%3E%3Ccircle cx='20' cy='22' r='1.8'/%3E%3C/svg%3E") center/contain no-repeat;filter:drop-shadow(0 0 6px #ffe14d)}
+.gkx-pick{display:flex;align-items:center;gap:16px;width:100%;margin-top:14px;padding:24px 16px 14px;border:1px solid #fff3;border-radius:20px;background:none;color:inherit;font:600 14px system-ui;cursor:pointer}
+.gkx-pick.on{border-color:#ffe14d;box-shadow:0 0 14px #b46cff88}
+.gkx-pick .mx-ava{display:block;position:relative;flex:none;width:72px;height:72px;padding:4px;border-radius:50%;box-sizing:border-box}
+.gkx-pick img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+</style>
+<style>
+/* Шифр Магистра: шестигранник, встречные диски, луч и летающие знаки */
+.gift-orb:has(.cph){background:none!important;border-color:transparent!important;position:relative;isolation:isolate}
+.gift-orb:has(.cph)::before{content:''!important;position:absolute!important;inset:-3px!important;width:auto!important;height:auto!important;z-index:-1;border-radius:0!important;clip-path:polygon(50% 0,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%);background:conic-gradient(from var(--a,0deg),#07131a 0 70%,#2ff0c0,#07131a)!important;animation:cphscan 2.6s linear infinite}
+@property --a{syntax:'<angle>';inherits:false;initial-value:0deg}
+@keyframes cphscan{to{--a:360deg}}
+.cph circle{transform-origin:24px 24px}.cph .c1{animation:cphspin 9s linear infinite}.cph .c2{animation:cphspin 5s steps(12) infinite reverse}
+@keyframes cphspin{to{transform:rotate(1turn)}}
+.gift-orb[data-fx=lodge]{box-shadow:none!important;animation:cphglitch 4s steps(1) infinite}
+@keyframes cphglitch{0%,90%,100%{filter:none}92%{filter:drop-shadow(3px 0 #ff4d4d) drop-shadow(-3px 0 #4db8ff)}95%{filter:hue-rotate(140deg)}}
+.gift-orb[data-fx=lodge]>i.fx{position:absolute;left:50%;top:50%;width:0;height:0;font:700 12px/0 Georgia,serif;font-style:normal;color:#fff6b0;text-shadow:0 0 6px #2ff0c0;animation:cphfly 2.4s ease-out infinite}
+.gift-orb[data-fx=lodge]>i.fx::after{content:'∴';position:absolute;translate:-50% 0}
+.gift-orb[data-fx=lodge]>i.fx:nth-of-type(2){--x:26px;--y:-10px;animation-delay:.8s}
+.gift-orb[data-fx=lodge]>i.fx:nth-of-type(2)::after{content:'☿'}
+.gift-orb[data-fx=lodge]>i.fx:nth-of-type(3){--x:-4px;--y:30px;animation-delay:1.6s}
+.gift-orb[data-fx=lodge]>i.fx:nth-of-type(3)::after{content:'♄'}
+@keyframes cphfly{0%{opacity:0;transform:translate(0,0)}30%{opacity:1}100%{opacity:0;transform:translate(var(--x,-28px),var(--y,-18px)) scale(1.4)}}
+@media(prefers-reduced-motion:reduce){.gift-orb:has(.cph),.gift-orb:has(.cph)::before,.cph circle,.gift-orb[data-fx=lodge]>i.fx{animation:none!important}}
 </style>
 </body>
 </html> 
