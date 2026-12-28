@@ -2098,6 +2098,7 @@ async function chat(u){
     pins.replaceChildren(...data.filter(m=>m.pinned).slice(-3).map(m=>btn('📌 '+(m.theory?.title||m.text),()=>list.querySelector(`[data-id="${m.id}"]`)?.scrollIntoView({behavior:'smooth',block:'center'}),'dm-pin')));
   }
   async function load(){
+    window.mxWall?.(u,me,get,put,style,list);
     const r=await fetchMsgs(`and(from_id.eq.${me},to_id.eq.${u}),and(from_id.eq.${u},to_id.eq.${me})`,60);
     if(r.error){list.textContent='Не удалось загрузить переписку.';return}
     if(!document.hidden&&list.isConnected){const inc=r.data.filter(m=>m.from_id===u).map(m=>m.id);if(inc.length)markSeen(u,Math.max(...inc));if(r.data.some(m=>m.from_id===u&&m.read_at===null))sb.rpc('dm_read',{other:u}).then(()=>{})}
@@ -2112,9 +2113,9 @@ async function chat(u){
     const find=el('input');find.placeholder='Поиск по переписке';find.value=q;find.oninput=()=>{q=find.value.trim().toLowerCase();draw()};
     const lab=el('label','dm-item','Цвет сообщений');lab.append(acc);
     const wipe=all_=>async()=>{if(await rpc('dm_chat',{other:u,everyone:all_})){o.remove();toast('ЧАТ УДАЛЁН')}};
-    w.append(el('b','','Настройки чата'),btn('Обои с устройства',()=>pickFile(src=>{s.wall=src;save()}),'dm-item'),
+    w.append(el('b','','Настройки чата'),btn('Обои с устройства',()=>pickFile(src=>{s.wall=src;save();send(u,{text:'⟦w⟧Обои чата',pic:true,img:src}).then(load)}),'dm-item'),
       btn(s.blur?'Убрать размытие':'Размыть обои',()=>{s.blur=!s.blur;save();w.close()},'dm-item'),
-      btn('Убрать обои',()=>{delete s.wall;save()},'dm-item'),lab,find,
+      btn('Убрать обои',()=>{delete s.wall;save();send(u,{text:'⟦w0⟧Обои убраны'}).then(load)},'dm-item'),lab,find,
       btn('Удалить чат',()=>{w.close();ask('Удалить чат?',[['Только у себя',wipe(false),'red'],['У всех',wipe(true),'red']])},'dm-item red'));
   }
   row.onsubmit=async e=>{e.preventDefault();const v=inp.value.trim();if(!v)return;go.disabled=true;
@@ -2816,12 +2817,56 @@ function decorate(){const p=$('profileGiftsPanel'),host=$('profileGifts');
   host.querySelectorAll('[data-x]').forEach(c=>{if(!x.add.some(i=>i.uid===c.dataset.x))c.remove()});
   x.add.forEach(i=>{const on=(x.pinned||[]).includes(i.uid),old=host.querySelector('[data-x="'+i.uid+'"]');if(old){if(old.classList.contains('pinned')===on)return;old.remove()}const c=el('div','gift-card');c.dataset.x=i.uid;c.style.setProperty('--rarity',R[i.r][1]);const pb=el('button','gift-pin-btn',on?'Открепить':'Закрепить');pb.type='button';pb.dataset.xpin=i.uid;c.classList.toggle('pinned',on);c.append(orb(i),el('small','',R[i.r][0]),pb);grid.append(c)})}
  const row=$('giftCoverRow');if(row){const x=X(),pins=x.add.filter(i=>(x.pinned||[]).includes(i.uid));row.querySelectorAll('[data-x]').forEach(o=>{if(!pins.some(i=>i.uid===o.dataset.x))o.remove()});pins.forEach(i=>{if(row.querySelector('[data-x="'+i.uid+'"]'))return;const o=orb(i);o.dataset.x=i.uid;row.append(o)})}
- document.querySelectorAll('.gift-orb').forEach(o=>{if(!rk(o).startsWith('c_')||o.dataset.cr)return;const e=o.querySelector('.gift-emoji');if(!e)return;o.dataset.cr=1;const t=e.textContent;plain(t).split(' ').forEach((a,n,l)=>e.append(el('b','',a+(n<l.length-1?' ':''))));e.firstChild.data=t.replace(/[^\u{E0000}-\u{E007F}]/gu,'')});
+ document.querySelectorAll('.gift-orb').forEach(o=>{if(!rk(o).startsWith('c_')||o.dataset.cr)return;const e=o.querySelector('.gift-emoji');if(!e)return;o.dataset.cr=rk(o);const t=e.textContent;plain(t).split(' ').forEach((a,n,l)=>e.append(el('b','',a+(n<l.length-1?' ':''))));e.firstChild.data=t.replace(/[^\u{E0000}-\u{E007F}]/gu,'')});
  const a=worn(),av=document.querySelector('#mxHero .mx-ava'),line=document.querySelector('#mxHero .mx-title-row');
  if(a&&av){av.style.outline='4px double '+a[4];av.style.outlineOffset='5px';let t=$('gxTitle');if(!t&&line){t=el('span','gx-title');t.id='gxTitle';line.append(t)}if(t)t.textContent=a[3]}}
 setInterval(()=>{home();decorate();chatCards()},700);setInterval(claim,8000);
 })();
 </script>
 <style>#mxTab,#mkTab{display:none!important}</style>
+<style>
+#profileGifts .gift-orb[data-cr]{position:relative}
+.gift-orb[data-cr]>i{display:none!important}
+.gift-orb[data-cr] .gift-emoji{inset:0!important;background:none!important;box-shadow:none!important}
+.gift-orb[data-cr]::before,.gift-orb[data-cr]::after{content:""!important;position:absolute!important;display:block!important;pointer-events:none;inset:0!important;width:auto!important;height:auto!important;border:0;border-radius:0!important;background:none;filter:none!important;transform:none;opacity:1;z-index:2}
+/* архив: досье под сканером */
+.gift-orb[data-cr="c_epic"]{border-radius:10px!important;background:repeating-linear-gradient(#10243f 0 7px,#173563 7px 8px)!important;overflow:hidden!important}
+.gift-orb[data-cr="c_epic"]::before{inset:4px!important;background:linear-gradient(#7fd0ff 0 0) 0 0,linear-gradient(#7fd0ff 0 0) 100% 0,linear-gradient(#7fd0ff 0 0) 0 100%,linear-gradient(#7fd0ff 0 0) 100% 100%!important;background-size:12px 2px!important;background-repeat:no-repeat!important}
+.gift-orb[data-cr="c_epic"]::after{bottom:auto!important;height:16px!important;background:linear-gradient(transparent,#5ff5,#aff)!important;animation:fxscan 1.8s ease-in-out infinite alternate!important}
+/* ложа: золотой щит с переливом */
+.gift-orb[data-cr="c_legendary"]{border-radius:0!important;clip-path:polygon(50% 0,100% 14%,94% 68%,50% 100%,6% 68%,0 14%);background:linear-gradient(115deg,#5a3500,#ffb300,#fff1a8,#ff8a00,#5a3500) 0 0/300% 100%!important;animation:fxgold 3s linear infinite!important}
+.gift-orb[data-cr="c_legendary"] .gift-emoji{inset:5px!important;background:#2a1800d9!important;clip-path:polygon(50% 0,100% 14%,94% 68%,50% 100%,6% 68%,0 14%);border-radius:0!important}
+.gift-orb[data-cr="c_legendary"] b{animation:fxbob 1.5s ease-in-out infinite}.gift-orb[data-cr="c_legendary"] b+b{animation-delay:.25s}.gift-orb[data-cr="c_legendary"] b+b+b{animation-delay:.5s}
+/* всевидящий: глаз, который моргает */
+.gift-orb[data-cr="c_mythic"]{border-radius:100% 0!important;rotate:45deg;scale:.9;background:radial-gradient(circle,#5a0030 0 45%,#ff2d95 62%,#2a0016)!important;overflow:hidden!important}
+.gift-orb[data-cr="c_mythic"] .gift-emoji{rotate:-45deg}
+.gift-orb[data-cr="c_mythic"] b{left:24%!important;top:50%!important;translate:-50% -50%!important;font-size:14px!important}.gift-orb[data-cr="c_mythic"] b+b{left:50%!important}.gift-orb[data-cr="c_mythic"] b+b+b{left:76%!important}
+.gift-orb[data-cr="c_mythic"]::before,.gift-orb[data-cr="c_mythic"]::after{inset:-25%!important;rotate:-45deg;background:linear-gradient(#ff5cab,#7a0042)!important;transform:translateY(-100%);animation:fxlidt 4s infinite!important}
+.gift-orb[data-cr="c_mythic"]::after{transform:translateY(100%);animation-name:fxlidb!important}
+/* контакт: голограмма из луча */
+.gift-orb[data-cr="c_alien"]{border-radius:0!important;background:none!important;border:0!important;box-shadow:none!important}
+.gift-orb[data-cr="c_alien"] b{filter:drop-shadow(2px 0 #0ff) drop-shadow(-2px 0 #f0f);animation:fxglitch 2.2s steps(1) infinite}
+.gift-orb[data-cr="c_alien"]::before{z-index:0;bottom:-6px!important;background:linear-gradient(transparent,#00e5ff88)!important;clip-path:polygon(0 0,100% 0,62% 100%,38% 100%)}
+.gift-orb[data-cr="c_alien"]::after{background:repeating-linear-gradient(transparent 0 4px,#00e5ff55 4px 5px)!important;animation:fxholo 1s linear infinite!important}
+@keyframes fxscan{from{top:-4px}to{top:calc(100% - 12px)}}
+@keyframes fxgold{to{background-position:300% 0}}
+@keyframes fxbob{50%{transform:translateY(-4px)}}
+@keyframes fxlidt{0%,86%,100%{transform:translateY(-100%)}92%{transform:translateY(-50%)}}
+@keyframes fxlidb{0%,86%,100%{transform:translateY(100%)}92%{transform:translateY(50%)}}
+@keyframes fxglitch{0%,100%{transform:none}42%{transform:translate(4px,-1px) skewX(14deg)}46%{transform:translate(-3px,1px)}50%{transform:none}78%{opacity:.35}82%{opacity:1}}
+@keyframes fxholo{to{background-position:0 5px}}
+</style>
+<script>
+/* обои чата для обоих */
+window.mxWall=async(u,me,get,put,style,list)=>{const{data}=await sb.from('messages').select('id,text,img').or(`and(from_id.eq.${me},to_id.eq.${u}),and(from_id.eq.${u},to_id.eq.${me})`).like('text','⟦w%').order('id',{ascending:false}).limit(1),m=data?.[0];
+ if(!m||m.id===get('w'+u,0))return;const s=get('s'+u,{});if(m.text.startsWith('⟦w0⟧'))delete s.wall;else if(m.img)s.wall=m.img;else return;put('s'+u,s);put('w'+u,m.id);style()};
+setInterval(()=>document.querySelectorAll('.dm-list *').forEach(n=>{const t=n.firstChild;if(t?.nodeType===3&&/^⟦w0?⟧/.test(t.data))t.data=t.data.replace(/^⟦w0?⟧/,'')}),600);
+/* личные подарки @gekssoral */
+setInterval(()=>{if(typeof SOC==='undefined'||!SOC.on||!SOC.myun||!window.MX_M)return;
+ const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}},x={add:[],gone:[],...get('mx_x',{})},me=String(SOC.myun).replace(/^@/,'').toLowerCase()==='gekssoral',own=x.own||[],have=get('masonapp_gifts_v1',{}).owned||[];
+ if(me){const add=['m3','m6','m10'].filter(i=>!own.includes(i));if(!add.length)return;add.forEach(id=>{const m=MX_M.find(a=>a.id===id);if(m&&!have.includes(id))x.add.push({uid:'x:own_'+id,g:m.gift,r:m.rarity,h:'Личный подарок @gekssoral'})});x.own=[...own,...add]}
+ else{if(!x.own)return;x.add=x.add.filter(a=>!a.uid.startsWith('x:own_'));delete x.own}
+ localStorage.setItem('mx_x',JSON.stringify(x))},3000);
+</script>
 </body>
 </html> 
