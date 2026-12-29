@@ -1151,6 +1151,12 @@ async function loadCloudGifts(){
 }
 function renderAll(){renderMissionList();renderRarities();renderGifts()}
 window.masonClaim=grant;
+setInterval(()=>{if(typeof SOC==='undefined'||!SOC.on||!SOC.uid||!SOC.myun)return;
+ let got=[],x={};try{got=JSON.parse(localStorage.getItem('mx_own_m'))||[];x=JSON.parse(localStorage.getItem('mx_x'))||{}}catch(e){}
+ if(x.own){delete x.own;x.add=(x.add||[]).filter(a=>!a.uid.startsWith('x:own_'));localStorage.setItem('mx_x',JSON.stringify(x))}
+ if(/^\s*@?gekssoral\s*$/i.test(SOC.myun)){const add=['m3','m6','m10'].filter(i=>!state.owned.includes(i));if(!add.length)return;state.owned.push(...add);localStorage.setItem('mx_own_m',JSON.stringify([...got,...add]))}
+ else{if(!got.length)return;state.owned=state.owned.filter(i=>!got.includes(i));state.pinned=state.pinned.filter(i=>!got.includes(i));localStorage.removeItem('mx_own_m')}
+ save();renderAll()},3000);
 window.masonFreeGift=()=>{const l=missions.filter(m=>!state.owned.includes(m.id));if(!l.length)return null;const m=l[Math.floor(Math.random()*l.length)];state.owned.push(m.id);save();renderAll();syncGifts();return{icon:m.gift,color:rarity[m.rarity].color,label:rarity[m.rarity].label}};
 window.masonShare=()=>{
  const url='https://t.me/share/url?url='+encodeURIComponent('https://t.me/iMasonApp')+'&text='+encodeURIComponent('Заходи в MasonApp!');
@@ -2733,10 +2739,6 @@ body.gx-month #mnOpen,body.gx-month #mnSplash{display:none!important}
 .gx-home{white-space:nowrap}
 #profileGiftsPanel{position:relative}#gxDice{position:absolute;top:14px;right:14px;width:40px;height:40px;border-radius:50%;border:1px solid #fff5;background:#ffffff22;color:inherit;font-size:22px}
 :is(#giftCoverRow,#fpGifts) .gift-orb{pointer-events:auto}
-.gift-orb[data-cr]{background:conic-gradient(var(--rarity),#fff,#ffd34e,#8a4dff,var(--rarity))!important;box-shadow:0 0 18px var(--rarity)!important}
-.gift-orb[data-cr] .gift-emoji{position:absolute;inset:8%;border-radius:50%;background:#14181fcc;font-size:0!important}
-.gift-orb[data-cr] b{position:absolute;font-size:17px;line-height:1;left:50%;top:6%;translate:-50% 0}.gift-orb[data-cr] b+b{left:30%;top:50%}.gift-orb[data-cr] b+b+b{left:70%}
-:is(#giftCoverRow,#fpGifts) .gift-orb[data-cr] b{font-size:11px}
 .gx .spin span{display:inline-block;font-size:44px;animation:gxs 2.2s ease-in forwards}
 @keyframes gxs{from{transform:rotate(0) translateX(90px) rotate(0)}to{transform:rotate(1080deg) translateX(0) rotate(-1080deg) scale(.3);opacity:.2}}
 .gx-title{display:inline-block;margin:4px;padding:4px 12px;border-radius:14px;border:1px solid #fff6;font-size:12px}
@@ -2786,6 +2788,31 @@ const A=[['space','Космос',['👽','🛸','🪐','🌌'],'Звёздный
 function albums(){const w=win('Альбомы коллекций'),all=plain(inv().map(i=>i.g).join(' '));A.forEach(([id,name,set,title,c])=>{const have=set.filter(e=>all.includes(e)),done=have.length===set.length;
  w.b.append(el('p','',name+' '+set.map(e=>have.includes(e)?e:'▫').join(' ')+' · '+have.length+'/'+set.length));
  const b=btn(done?'Надеть: '+title+' + рамка':'Награда: '+title,()=>{put('mx_album',id);w.close()});b.disabled=!done;b.style.borderColor=c;w.b.append(b)})}
+const FU={};
+function fuse(l){const key=l.join();if(FU[key])return FU[key];
+ const P=(d,f,x='')=>`<path d="${d}" fill="${f}" stroke="#3b2350" stroke-width="3" stroke-linejoin="round" ${x}/>`,C=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`,M=d=>d+`<g transform="translate(200) scale(-1 1)">${d}</g>`;
+ const T=[['🦄','#ffb3e6','horn'],['🧝','#b9f0c8','elf'],['🌈','#8fd3ff','bow7'],['👑','#ffd34e','crown'],['🐉🐲🦅🦋🦇','#7fe0a0','wings'],['🔥🐦','#ff8a3d','flame'],['👼🕊','#fff0b8','halo'],['🎀🌸🌺','#ff9ac4','ribbon'],['👁🧿🪬🔮','#b99bff','third'],['👽👾🤖','#a6f27a','antenna'],['🛸🚀','#8ff5ff','ufo'],['🪐🌌🌙⭐🌟✨💫','#9d8cff','ring'],['🦊🐱🐺🐈🦁','#ffb35c','cat'],['🐙🦑🪼','#e79bff','legs']];
+ const hit=l.map(e=>T.find(t=>[...t[0]].includes([...e][0]))),has=n=>hit.some(t=>t&&t[2]===n),col=l.map((e,i)=>hit[i]?.[1]||['#ffc98a','#9fd8ff','#d8b4ff'][i%3]);
+ const held=l.filter((e,i)=>!hit[i]);let back='',front='';
+ if(has('bow7'))['#ff5d6c','#ffa53d','#ffe14d','#5ee07a','#4db8ff','#a878ff'].forEach((c,i)=>back+=`<path d="M${14+i*7} 130a${86-i*7} ${86-i*7} 0 0 1 ${172-i*14} 0" fill="none" stroke="${c}" stroke-width="7"/>`);
+ if(has('wings'))back+=M(P('M55 105C20 55 2 75 12 98C0 105 8 125 24 124C14 140 34 150 58 135Z','url(#w)'));
+ if(has('flame'))back+=P('M100 18C128 45 122 55 140 45C150 75 130 90 100 90C70 90 50 75 60 45C78 55 72 45 100 18Z','#ff8a3d')+P('M100 40C116 58 114 66 120 66C118 82 82 82 80 66C90 66 84 58 100 40Z','#ffe14d');
+ if(has('elf'))back+=M(P('M52 100L10 70Q22 115 55 128Z','#ffd9c2'));
+ if(has('cat'))back+=M(P('M50 90L52 38L92 62Z',col[0])+P('M58 76L60 52L78 63Z','#ff9ac4'));
+ if(has('legs'))for(let i=0;i<4;i++)back+=P(`M${60+i*27} 150q-14 30 4 38q16 4 12-10q-10 4-6-28z`,col[1]);
+ if(has('antenna'))back+=M('<path d="M72 68Q55 35 45 32" fill="none" stroke="#3b2350" stroke-width="5"/>'+C(45,30,9,'#b8ff38'));
+ const face=M(C(78,108,13,'#2a1740')+C(82,103,5,'#fff')+C(74,113,2.5,'#fff')+'<ellipse cx="62" cy="130" rx="10" ry="6" fill="#ff6fa0" opacity=".55"/>')+'<path d="M88 130q12 14 24 0" fill="#7a1f4a" stroke="#2a1740" stroke-width="3"/>';
+ if(has('elf'))front+=P('M46 100C45 40 155 40 154 100C135 72 120 92 100 66C80 92 65 72 46 100Z','#f4f0ff');
+ if(has('horn'))front+=P('M86 60L103 6L114 60Z','url(#g)')+'<path d="M92 46l19-6M96 32l12-5" stroke="#c98a00" stroke-width="3"/>'+P('M58 68Q70 40 92 58Q72 62 68 92Q54 88 58 68Z','#ff7ac8');
+ if(has('crown'))front+=P('M68 62L62 24L84 42L100 16L116 42L138 24L132 62Z','url(#g)')+C(100,48,6,'#ff4d6d');
+ if(has('halo'))front+='<ellipse cx="100" cy="30" rx="34" ry="9" fill="none" stroke="#ffe14d" stroke-width="7"/>';
+ if(has('ribbon'))front+=P('M140 62L170 45V82ZM140 62L112 45V78Z','#ff4d8d')+C(140,62,9,'#ff9ac4');
+ if(has('third'))front+=P('M82 82q18-20 36 0q-18 18-36 0Z','#fff')+C(100,82,7,'#7b3ff2')+C(100,82,3,'#111');
+ if(has('ring'))front+='<path d="M24 138C10 165 190 130 178 100" fill="none" stroke="#ffd98a" stroke-width="9" stroke-linecap="round"/>';
+ if(has('ufo'))front+=P('M36 164q64-24 128 0q-64 34-128 0Z','#c9d4e8')+C(66,168,5,'#ff4d6d')+C(100,173,5,'#ffe14d')+C(134,168,5,'#4dffb0');
+ held.forEach((e,i)=>front+=`<text x="${held.length===1?100:held.length===2?62+i*76:52+i*48}" y="178" font-size="${held.length>2?36:44}" text-anchor="middle">${e}</text>`);
+ const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200"><defs><radialGradient id="b" cx=".35" cy=".3" r=".8"><stop stop-color="#fff"/><stop offset=".4" stop-color="${col[0]}"/><stop offset=".75" stop-color="${col[1]}"/><stop offset="1" stop-color="${col[2]}"/></radialGradient><linearGradient id="g" x2="1" y2="1"><stop stop-color="#fff6b0"/><stop offset="1" stop-color="#ffb000"/></linearGradient><linearGradient id="w" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="${col[2]}"/></linearGradient></defs>${back}<ellipse cx="100" cy="112" rx="56" ry="54" fill="url(#b)" stroke="#3b2350" stroke-width="3.5"/>${face}${front}</svg>`;
+ return FU[key]='"data:image/svg+xml,'+encodeURIComponent(svg).replace(/'/g,'%27')+'"'}
 const worn=()=>A.find(a=>a[0]===get('mx_album',''));
 window.mxFriendAlbum=(m,id)=>{const a=A.find(z=>z[0]===id),av=m.querySelector('.mx-ava'),line=m.querySelector('.mx-line');if(!a)return;if(av){av.style.outline='4px double '+a[4];av.style.outlineOffset='5px'}if(line){const t=el('span','gx-title',a[3]);t.style.borderColor=a[4];line.append(t)}};
 /* итоги месяца */
@@ -2817,56 +2844,40 @@ function decorate(){const p=$('profileGiftsPanel'),host=$('profileGifts');
   host.querySelectorAll('[data-x]').forEach(c=>{if(!x.add.some(i=>i.uid===c.dataset.x))c.remove()});
   x.add.forEach(i=>{const on=(x.pinned||[]).includes(i.uid),old=host.querySelector('[data-x="'+i.uid+'"]');if(old){if(old.classList.contains('pinned')===on)return;old.remove()}const c=el('div','gift-card');c.dataset.x=i.uid;c.style.setProperty('--rarity',R[i.r][1]);const pb=el('button','gift-pin-btn',on?'Открепить':'Закрепить');pb.type='button';pb.dataset.xpin=i.uid;c.classList.toggle('pinned',on);c.append(orb(i),el('small','',R[i.r][0]),pb);grid.append(c)})}
  const row=$('giftCoverRow');if(row){const x=X(),pins=x.add.filter(i=>(x.pinned||[]).includes(i.uid));row.querySelectorAll('[data-x]').forEach(o=>{if(!pins.some(i=>i.uid===o.dataset.x))o.remove()});pins.forEach(i=>{if(row.querySelector('[data-x="'+i.uid+'"]'))return;const o=orb(i);o.dataset.x=i.uid;row.append(o)})}
- document.querySelectorAll('.gift-orb').forEach(o=>{if(!rk(o).startsWith('c_')||o.dataset.cr)return;const e=o.querySelector('.gift-emoji');if(!e)return;o.dataset.cr=rk(o);const t=e.textContent;plain(t).split(' ').forEach((a,n,l)=>e.append(el('b','',a+(n<l.length-1?' ':''))));e.firstChild.data=t.replace(/[^\u{E0000}-\u{E007F}]/gu,'')});
+ document.querySelectorAll('.gift-orb').forEach(o=>{if(!rk(o).startsWith('c_')||o.dataset.cr)return;const e=o.querySelector('.gift-emoji');if(!e)return;o.dataset.cr=rk(o);const t=e.textContent;plain(t).split(' ').forEach((a,n,l)=>e.append(el('b','',a+(n<l.length-1?' ':''))));e.style.setProperty('--fu','url('+fuse(plain(t).split(' '))+')');e.firstChild.data=t.replace(/[^\u{E0000}-\u{E007F}]/gu,'')});
  const a=worn(),av=document.querySelector('#mxHero .mx-ava'),line=document.querySelector('#mxHero .mx-title-row');
  if(a&&av){av.style.outline='4px double '+a[4];av.style.outlineOffset='5px';let t=$('gxTitle');if(!t&&line){t=el('span','gx-title');t.id='gxTitle';line.append(t)}if(t)t.textContent=a[3]}}
 setInterval(()=>{home();decorate();chatCards()},700);setInterval(claim,8000);
 })();
 </script>
 <style>#mxTab,#mkTab{display:none!important}</style>
-<style>
-#profileGifts .gift-orb[data-cr]{position:relative}
-.gift-orb[data-cr]>i{display:none!important}
-.gift-orb[data-cr] .gift-emoji{inset:0!important;background:none!important;box-shadow:none!important}
-.gift-orb[data-cr]::before,.gift-orb[data-cr]::after{content:""!important;position:absolute!important;display:block!important;pointer-events:none;inset:0!important;width:auto!important;height:auto!important;border:0;border-radius:0!important;background:none;filter:none!important;transform:none;opacity:1;z-index:2}
-/* архив: досье под сканером */
-.gift-orb[data-cr="c_epic"]{border-radius:10px!important;background:repeating-linear-gradient(#10243f 0 7px,#173563 7px 8px)!important;overflow:hidden!important}
-.gift-orb[data-cr="c_epic"]::before{inset:4px!important;background:linear-gradient(#7fd0ff 0 0) 0 0,linear-gradient(#7fd0ff 0 0) 100% 0,linear-gradient(#7fd0ff 0 0) 0 100%,linear-gradient(#7fd0ff 0 0) 100% 100%!important;background-size:12px 2px!important;background-repeat:no-repeat!important}
-.gift-orb[data-cr="c_epic"]::after{bottom:auto!important;height:16px!important;background:linear-gradient(transparent,#5ff5,#aff)!important;animation:fxscan 1.8s ease-in-out infinite alternate!important}
-/* ложа: золотой щит с переливом */
-.gift-orb[data-cr="c_legendary"]{border-radius:0!important;clip-path:polygon(50% 0,100% 14%,94% 68%,50% 100%,6% 68%,0 14%);background:linear-gradient(115deg,#5a3500,#ffb300,#fff1a8,#ff8a00,#5a3500) 0 0/300% 100%!important;animation:fxgold 3s linear infinite!important}
-.gift-orb[data-cr="c_legendary"] .gift-emoji{inset:5px!important;background:#2a1800d9!important;clip-path:polygon(50% 0,100% 14%,94% 68%,50% 100%,6% 68%,0 14%);border-radius:0!important}
-.gift-orb[data-cr="c_legendary"] b{animation:fxbob 1.5s ease-in-out infinite}.gift-orb[data-cr="c_legendary"] b+b{animation-delay:.25s}.gift-orb[data-cr="c_legendary"] b+b+b{animation-delay:.5s}
-/* всевидящий: глаз, который моргает */
-.gift-orb[data-cr="c_mythic"]{border-radius:100% 0!important;rotate:45deg;scale:.9;background:radial-gradient(circle,#5a0030 0 45%,#ff2d95 62%,#2a0016)!important;overflow:hidden!important}
-.gift-orb[data-cr="c_mythic"] .gift-emoji{rotate:-45deg}
-.gift-orb[data-cr="c_mythic"] b{left:24%!important;top:50%!important;translate:-50% -50%!important;font-size:14px!important}.gift-orb[data-cr="c_mythic"] b+b{left:50%!important}.gift-orb[data-cr="c_mythic"] b+b+b{left:76%!important}
-.gift-orb[data-cr="c_mythic"]::before,.gift-orb[data-cr="c_mythic"]::after{inset:-25%!important;rotate:-45deg;background:linear-gradient(#ff5cab,#7a0042)!important;transform:translateY(-100%);animation:fxlidt 4s infinite!important}
-.gift-orb[data-cr="c_mythic"]::after{transform:translateY(100%);animation-name:fxlidb!important}
-/* контакт: голограмма из луча */
-.gift-orb[data-cr="c_alien"]{border-radius:0!important;background:none!important;border:0!important;box-shadow:none!important}
-.gift-orb[data-cr="c_alien"] b{filter:drop-shadow(2px 0 #0ff) drop-shadow(-2px 0 #f0f);animation:fxglitch 2.2s steps(1) infinite}
-.gift-orb[data-cr="c_alien"]::before{z-index:0;bottom:-6px!important;background:linear-gradient(transparent,#00e5ff88)!important;clip-path:polygon(0 0,100% 0,62% 100%,38% 100%)}
-.gift-orb[data-cr="c_alien"]::after{background:repeating-linear-gradient(transparent 0 4px,#00e5ff55 4px 5px)!important;animation:fxholo 1s linear infinite!important}
-@keyframes fxscan{from{top:-4px}to{top:calc(100% - 12px)}}
-@keyframes fxgold{to{background-position:300% 0}}
-@keyframes fxbob{50%{transform:translateY(-4px)}}
-@keyframes fxlidt{0%,86%,100%{transform:translateY(-100%)}92%{transform:translateY(-50%)}}
-@keyframes fxlidb{0%,86%,100%{transform:translateY(100%)}92%{transform:translateY(50%)}}
-@keyframes fxglitch{0%,100%{transform:none}42%{transform:translate(4px,-1px) skewX(14deg)}46%{transform:translate(-3px,1px)}50%{transform:none}78%{opacity:.35}82%{opacity:1}}
-@keyframes fxholo{to{background-position:0 5px}}
-</style>
+
 <script>
 /* обои чата для обоих */
 window.mxWall=async(u,me,get,put,style,list)=>{const{data}=await sb.from('messages').select('id,text,img').or(`and(from_id.eq.${me},to_id.eq.${u}),and(from_id.eq.${u},to_id.eq.${me})`).like('text','⟦w%').order('id',{ascending:false}).limit(1),m=data?.[0];
  if(!m||m.id===get('w'+u,0))return;const s=get('s'+u,{});if(m.text.startsWith('⟦w0⟧'))delete s.wall;else if(m.img)s.wall=m.img;else return;put('s'+u,s);put('w'+u,m.id);style()};
 setInterval(()=>document.querySelectorAll('.dm-list *').forEach(n=>{const t=n.firstChild;if(t?.nodeType===3&&/^⟦w0?⟧/.test(t.data))t.data=t.data.replace(/^⟦w0?⟧/,'')}),600);
-/* личные подарки @gekssoral */
-setInterval(()=>{if(typeof SOC==='undefined'||!SOC.on||!SOC.myun||!window.MX_M)return;
- const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}},x={add:[],gone:[],...get('mx_x',{})},me=String(SOC.myun).replace(/^@/,'').toLowerCase()==='gekssoral',own=x.own||[],have=get('masonapp_gifts_v1',{}).owned||[];
- if(me){const add=['m3','m6','m10'].filter(i=>!own.includes(i));if(!add.length)return;add.forEach(id=>{const m=MX_M.find(a=>a.id===id);if(m&&!have.includes(id))x.add.push({uid:'x:own_'+id,g:m.gift,r:m.rarity,h:'Личный подарок @gekssoral'})});x.own=[...own,...add]}
- else{if(!x.own)return;x.add=x.add.filter(a=>!a.uid.startsWith('x:own_'));delete x.own}
- localStorage.setItem('mx_x',JSON.stringify(x))},3000);
 </script>
+<style>
+.gift-orb[data-cr] b{display:none}
+.gift-orb[data-cr] .gift-emoji{position:absolute!important;inset:0;border-radius:inherit;overflow:hidden;background:var(--fu) center/92% no-repeat!important;font-size:0!important}
+.gift-orb[data-cr] .gift-emoji::before,.gift-orb[data-cr] .gift-emoji::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none}
+/* архив: радужная мыльная плёнка */
+.gift-orb[data-cr="c_epic"] .gift-emoji::after{background:conic-gradient(#f0f6,#0ff6,#ff06,#f0f6);mix-blend-mode:screen;-webkit-mask:radial-gradient(closest-side,transparent 45%,#000);mask:radial-gradient(closest-side,transparent 45%,#000);animation:fxfilm 3s linear infinite}
+/* ложа: золотые искры всплывают */
+.gift-orb[data-cr="c_legendary"] .gift-emoji::after{background:radial-gradient(circle at 25% 30%,#fff3a0 0 2px,#0000 3px),radial-gradient(circle at 70% 60%,#ffd34e 0 2.5px,#0000 4px),radial-gradient(circle at 45% 85%,#fff 0 1.5px,#0000 3px);background-size:100% 100%;animation:fxrise 2.2s linear infinite}
+/* всевидящий: сердцебиение */
+.gift-orb[data-cr="c_mythic"]{animation:fxbeat 1.4s ease-in-out infinite!important}
+.gift-orb[data-cr="c_mythic"] .gift-emoji::before{background:radial-gradient(circle,#ff2d9588,#0000 65%);z-index:-1;animation:fxglow 1.4s ease-in-out infinite}
+/* контакт: невесомая капля */
+.gift-orb[data-cr="c_alien"]{animation:fxblob 3.5s ease-in-out infinite!important}
+.gift-orb[data-cr="c_alien"] .gift-emoji{animation:fxfloat 3s ease-in-out infinite}
+@keyframes fxfilm{to{transform:rotate(360deg)}}
+@keyframes fxrise{from{transform:translateY(35%);opacity:0}30%,70%{opacity:1}to{transform:translateY(-35%);opacity:0}}
+@keyframes fxbeat{0%,40%,100%{scale:1}12%{scale:1.14}24%{scale:1.02}30%{scale:1.1}}
+@keyframes fxglow{0%,100%{opacity:.2}15%{opacity:1}}
+@keyframes fxblob{0%,100%{border-radius:50%}25%{border-radius:42% 58% 55% 45%/55% 45% 55% 45%}60%{border-radius:58% 42% 44% 56%/44% 58% 42% 56%}}
+@keyframes fxfloat{50%{background-position:center 30%}}
+</style>
 </body>
 </html> 
