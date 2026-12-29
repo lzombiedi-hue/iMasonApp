@@ -2757,19 +2757,43 @@ function inv(){const x=X(),mo=get('masonapp_gifts_v1',{}).owned||[],ko=get('maso
  return [...(window.MX_M||[]).filter(m=>mo.includes(m.id)).map(m=>({uid:'m:'+m.id,g:m.gift,r:m.rarity,h:'Задание: '+m.text})),
  ...(window.MX_K?MX_K.ITEMS:[]).filter(i=>ko.includes(i[0])).map(i=>{const d=el('div');d.innerHTML=i[2];return{uid:'k:'+i[0],g:d.textContent,k:i[0],r:i[1],h:i[3]?'Маркет: '+i[3]+' редких теорий':'Личный подарок'}}),...x.add].filter(i=>!x.gone.includes(i.uid))}
 function orb(i){const o=el('span','gift-orb'),e=el('span','gift-emoji'),k=i.k&&window.MX_K?.ITEMS.find(a=>a[0]===i.k);o.style.setProperty('--rarity',R[i.r][1]);o.dataset.fx=i.r;
- if(k)e.innerHTML=k[2];else e.textContent=i.g;if(i.f)e.append(enc({f:i.f,n:i.n,h:i.h}));o.append(e);return o}
+ if(k)e.innerHTML=k[2];else e.textContent=i.g;if(i.f||i.nm)e.append(enc({f:i.f,n:i.n,h:i.h,nm:i.nm}));o.append(e);return o}
 function win(title){const w=el('div','gx'),b=el('div');b.append(btn('✕',()=>w.remove(),'x'),el('h3','',title));w.append(b);w.onclick=e=>{if(e.target===w)w.remove()};document.body.append(w);return{b,close:()=>w.remove()}}
 function tile(i,f){const t=btn('',f);t.append(orb(i));return t}
 /* обмен */
 window.mxGiftBtn=(row,clip,send,load)=>{const g=btn('🎁\uFE0E',()=>{const w=win('Мои подарки'),grid=el('div','grid'),l=inv();w.b.append(grid);if(!l.length)grid.append('Подарков пока нет');
  l.forEach(i=>grid.append(tile(i,()=>{w.close();const c=win('Отправить подарок'),t=el('textarea');t.maxLength=80;t.placeholder='Комментарий (необязательно)';
   const go=btn('Отправить',async()=>{go.disabled=true;const f=(typeof SOC!=='undefined'&&SOC.myun)?'@'+String(SOC.myun).replace(/^@/,''):'друг';
-   if(await send({text:'⟦g⟧'+JSON.stringify({g:i.g,k:i.k,r:i.r,h:i.h,n:t.value,f})})){const x=X();if(i.uid.startsWith('x:'))x.add=x.add.filter(a=>a.uid!==i.uid);else x.gone.push(i.uid);put('mx_x',x);c.close();load()}else go.disabled=false});
+   if(await send({text:'⟦g⟧'+JSON.stringify({g:i.g,k:i.k,r:i.r,h:i.h,nm:i.nm,n:t.value,f})})){const x=X();if(i.uid.startsWith('x:'))x.add=x.add.filter(a=>a.uid!==i.uid);x.gone.push(i.uid);put('mx_x',x);c.close();load()}else go.disabled=false});
   c.b.append(orb(i),t,go)})))},'dm-clip gx-gift');g.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7C9 7 7 6 7 4.500S10 2.500 12 7c2-4.500 5-4 5-2.500S15 7 12 7z"/></svg>';g.setAttribute('aria-label','Отправить подарок');row.insertBefore(g,clip)};
-function info(d,g,r){const w=win('Подарок');w.b.append(orb({g,r}),el('p','',R[r][0]),el('p','',d.h),el('p','','От: '+d.f));if(d.n)w.b.append(el('p','','«'+d.n+'»'))}
+function info(d,g,r){const w=win('Подарок');w.b.append(orb({g,r}),el('p','',R[r][0]),el('p','',d.h||''));if(d.nm)w.b.append(el('h3','','Имя: '+d.nm));if(d.f)w.b.append(el('p','','От: '+d.f));if(d.n)w.b.append(el('p','','«'+d.n+'»'))}
 const rk=o=>Object.keys(R).find(k=>R[k][1]===o.style.getPropertyValue('--rarity').trim())||'epic';
 document.addEventListener('click',e=>{const c=e.target.closest('.gift-card,.gift-orb');if(!c||e.target.closest('button:not(.gift-orb),.gx'))return;const o=c.matches('.gift-orb')?c:c.querySelector('.gift-orb'),d=o&&dec(o.textContent);if(d){e.stopPropagation();info(d,plain(o.textContent),rk(o))}},true);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-xpin]');if(!b)return;const x=X(),id=b.dataset.xpin,l=x.pinned||[];x.pinned=l.includes(id)?l.filter(z=>z!==id):[...l,id];put('mx_x',x);decorate()});
+/* имя персонажа */
+document.addEventListener('click',e=>{const c=e.target.closest('[data-x]');if(!c||e.target.closest('.gift-pin-btn,.gx'))return;const i=X().add.find(a=>a.uid===c.dataset.x);if(!i||!i.r.startsWith('c_'))return;e.stopPropagation();
+ const w=win('Имя персонажа'),t=el('textarea');t.maxLength=24;t.rows=1;t.value=i.nm||'';t.placeholder='Как его зовут?';
+ w.b.append(orb(i),el('p','',R[i.r][0]),el('p','',i.h),t,btn('Сохранить',()=>{const x=X(),a=x.add.find(z=>z.uid===i.uid);if(a){a.nm=t.value.trim();a.t=Date.now();x.book={...x.book,[a.g]:{g:a.g,r:a.r,nm:a.nm}};put('mx_x',x);document.querySelectorAll('[data-x="'+i.uid+'"]').forEach(n=>n.remove());decorate()}w.close()}))},true);
+/* книга персонажей */
+function book(){const x=X(),b={};x.add.filter(i=>i.r.startsWith('c_')).forEach(i=>b[i.g]={g:i.g,r:i.r,nm:i.nm});const l=Object.values({...b,...x.book}),w=win('Книга персонажей'),grid=el('div','grid');
+ w.b.append(el('p','','Открыто: '+l.length),grid);if(!l.length)grid.append('Скрафти первого персонажа кнопкой 🎲');
+ l.forEach(i=>{const card=el('div','gx-hero'),im=el('img'),nm=b[i.g]?.nm||i.nm;im.src=fuse(i.g.split(' ')).slice(1,-1);card.style.borderColor=R[i.r][1];card.append(im,el('b','',nm||'Без имени'),el('small','',R[i.r][0]),el('small','',i.g));grid.append(card)})}
+/* облачное сохранение */
+let syncing=false,noTable=false;
+async function cloud(){if(syncing||noTable||typeof SOC==='undefined'||!SOC.on||!SOC.uid||typeof sb==='undefined')return;syncing=true;try{
+ const uid=SOC.uid,{data,error}=await sb.from('mx_state').select('data').eq('user_id',uid).maybeSingle();if(error){noTable=true;console.warn('MasonApp cloud:',error.message);return}
+ if(get('mx_uid',uid)!==uid)['mx_x','mx_seen','mx_album','mx_month'].forEach(k=>localStorage.removeItem(k));put('mx_uid',uid);
+ const c=data?.data||{},uni=(a,b)=>[...new Set([...(a||[]),...(b||[])])],x=X(),cx=c.x||{},gone=uni(x.gone,cx.gone),add={};
+ [...(cx.add||[]),...x.add].forEach(i=>{if(!add[i.uid]||(i.t||0)>=(add[i.uid].t||0))add[i.uid]=i});
+ const nx={...cx,...x,gone,add:Object.values(add).filter(i=>!gone.includes(i.uid)),book:{...cx.book,...x.book},pinned:x.pinned||cx.pinned||[],own:uni(x.own,cx.own)};if(!nx.own.length)delete nx.own;
+ put('mx_x',nx);put('mx_seen',uni(get('mx_seen',[]),c.seen));
+ for(const k of ['mx_album','mx_month'])if(!get(k,null)&&c[k])put(k,c[k]);
+ let restored=false;const out={x:nx,seen:get('mx_seen',[]),mx_album:get('mx_album',null),mx_month:get('mx_month',null)};
+ for(const k of ['masonapp_gifts_v1','masonapp_market_v1']){const l=get(k,{}),r=c[k]||{},owned=uni(l.owned,r.owned);if(owned.length>(l.owned||[]).length){put(k,{...r,...l,owned,spent:Math.max(l.spent||0,r.spent||0)});restored=true}out[k]=get(k,{})}
+ if(JSON.stringify(out)!==JSON.stringify(c))await sb.from('mx_state').upsert({user_id:uid,data:out,updated_at:new Date().toISOString()});
+ if(restored&&!sessionStorage.getItem('mx_restored')){sessionStorage.setItem('mx_restored','1');location.reload()}
+}finally{syncing=false}}
+setInterval(cloud,6000);
 let busy=false;
 async function claim(){if(busy||typeof SOC==='undefined'||!SOC.on||!SOC.uid||typeof sb==='undefined')return;busy=true;try{const{data}=await sb.from('messages').select('id,text').eq('to_id',SOC.uid).like('text','⟦g⟧%');const x=X(),seen=get('mx_seen',[]);
  (data||[]).forEach(m=>{if(seen.includes(m.id))return;try{const i=JSON.parse(m.text.slice(3));if(R[i.r])x.add.push({...i,uid:'x:'+m.id});seen.push(m.id)}catch(e){}});put('mx_x',x);put('mx_seen',seen)}finally{busy=false}}
@@ -2781,7 +2805,7 @@ function craft(){const w=win('Крафт подарков'),l=inv(),pick=[];let 
  if(!any)w.b.append('Пока нет трёх подарков одной редкости')}
 function mix(p){const w=win('Крафт…'),s=el('div','spin');s.style.padding='90px 0';p.forEach((i,n)=>{const a=el('span','',plain(i.g));a.style.animationDelay=n*.15+'s';s.append(a)});w.b.append(s);
  const x=X(),res={uid:'x:c'+Date.now(),g:p.map(i=>plain(i.g)).join(' '),r:'c_'+p[0].r,h:'Крафт из '+p.map(i=>plain(i.g)).join(' ')};
- p.forEach(i=>{if(i.uid.startsWith('x:'))x.add=x.add.filter(a=>a.uid!==i.uid);else x.gone.push(i.uid)});x.add.push(res);put('mx_x',x);
+ p.forEach(i=>{x.add=x.add.filter(a=>a.uid!==i.uid);x.gone.push(i.uid)});x.add.push(res);x.book={...x.book,[res.g]:{g:res.g,r:res.r}};put('mx_x',x);
  setTimeout(()=>{s.className='';s.replaceChildren(orb(res),el('h3','',R[res.r][0]));decorate()},2600)}
 /* альбомы */
 const A=[['space','Космос',['👽','🛸','🪐','🌌'],'Звёздный посредник','#00e5ff'],['mystic','Мистика',['🧿','🔮','🪬','👁'],'Ясновидец ложи','#b46cff'],['power','Власть',['👑','🏆','⚔','🦅'],'Великий магистр','#ffd34e'],['myth','Мифы',['🦄','🐉','🧝','🐦‍🔥'],'Хранитель легенд','#ff514d']];
@@ -2837,7 +2861,7 @@ function home(){const z=document.querySelector('.mason-mission-launch:not(.gx-ho
  b.style.left=prev.offsetLeft+prev.offsetWidth+6+'px';b.style.top=z.offsetTop+'px';if(innerWidth<430){b.style.padding=z.style.padding='9px 9px';b.style.letterSpacing=z.style.letterSpacing='0'}prev=b});
  const h=document.querySelector('.home-panel .hero-content'),on=month().on;document.body.classList.toggle('gx-month',on);let r=$('gxRec');if(on&&!r&&h){r=btn('✦ Итоги месяца',recap);r.id='gxRec';h.prepend(r)}else if(!on&&r)r.remove()}
 function decorate(){const p=$('profileGiftsPanel'),host=$('profileGifts');
- if(p&&!$('gxDice')){const d=btn('🎲\uFE0E',craft);d.id='gxDice';d.setAttribute('aria-label','Крафт');p.append(d,btn('Альбомы',albums,'btn secondary mx-glass'))}
+ if(p&&!$('gxDice')){const d=btn('🎲\uFE0E',craft);d.id='gxDice';d.setAttribute('aria-label','Крафт');p.append(d,btn('Альбомы',albums,'btn secondary mx-glass'),btn('Книга персонажей',book,'btn secondary mx-glass'))}
  if(host){const x=X();x.gone.forEach(uid=>{const i=uid[0]==='m'?window.MX_M?.find(m=>'m:'+m.id===uid)?.gift:window.MX_K?.ITEMS.filter(a=>'k:'+a[0]===uid).map(a=>{const d=el('div');d.innerHTML=a[2];return d.textContent})[0];
    ['#profileGifts .gift-card:not([data-x])','#giftCoverRow .gift-orb'].forEach(q=>{[...document.querySelectorAll(q)].find(c=>(c.querySelector('.gift-emoji')||c).textContent.trim()===i)?.remove()})});
   let grid=host.querySelector('.gift-grid');if(!grid&&x.add.length){host.innerHTML='';grid=el('div','gift-grid');host.append(grid)}
@@ -2879,5 +2903,6 @@ setInterval(()=>document.querySelectorAll('.dm-list *').forEach(n=>{const t=n.fi
 @keyframes fxblob{0%,100%{border-radius:50%}25%{border-radius:42% 58% 55% 45%/55% 45% 55% 45%}60%{border-radius:58% 42% 44% 56%/44% 58% 42% 56%}}
 @keyframes fxfloat{50%{background-position:center 30%}}
 </style>
+<style>.gx-hero{display:flex;flex-direction:column;align-items:center;width:132px;margin:5px;padding:10px;border:1px solid;border-radius:24px;background:#ffffff1c;box-shadow:inset 0 1px #fff5}.gx-hero img{width:100px;height:100px}</style>
 </body>
 </html> 
