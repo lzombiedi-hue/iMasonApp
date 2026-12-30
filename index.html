@@ -161,7 +161,7 @@ body.light .nx-hero{background:linear-gradient(150deg,rgba(120,190,20,.2),#fff 6
 <section class="section wrap tab-panel" data-panel="home" id="theories">
 <div class="section-head"><div><div class="kicker">01 / THE DATABASE</div><h2>ОТКРЫТЫЕ ДЕЛА<span class="acid">.</span></h2></div><div class="section-note">SELECT A FILE TO INVESTIGATE ↘</div></div>
 <div class="stats"><div class="stat"><strong id="totalCount">015</strong><small>ARCHIVED FILES</small></div><div class="stat"><strong>07</strong><small>SUBJECT CATEGORIES</small></div><div class="stat"><strong>∞</strong><small>UNANSWERED QUESTIONS</small></div></div>
-<div class="toolbar" style="margin-top:25px"><div class="search"><input id="searchInput" enterkeyhint="search" placeholder="ПОИСК ПО АРХИВУ..." autocomplete="off"></div><button class="filter active" data-cat="ALL">ALL FILES</button><button class="filter" data-cat="SPACE">SPACE</button><button class="filter" data-cat="HISTORY">HISTORY</button><button class="filter" data-cat="TECH">TECH</button><button class="filter" data-cat="PARANORMAL">PARANORMAL</button><button class="filter" data-cat="SOCIETY">SOCIETY</button><button class="filter" data-cat="MYSTERY">MYSTERY</button><button class="filter" data-cat="SAVED">★ SAVED</button></div>
+<div class="toolbar" style="margin-top:25px"><div class="search"><input id="searchInput" enterkeyhint="search" placeholder="ПОИСК ПО АРХИВУ..." autocomplete="off"></div><button class="filter active" data-cat="ALL">ALL THEORIES</button><button class="filter" data-cat="SPACE">SPACE</button><button class="filter" data-cat="HISTORY">HISTORY</button><button class="filter" data-cat="TECH">TECH</button><button class="filter" data-cat="PARANORMAL">PARANORMAL</button><button class="filter" data-cat="SOCIETY">SOCIETY</button><button class="filter" data-cat="MYSTERY">MYSTERY</button><button class="filter" data-cat="SAVED">★ SAVED</button></div>
 <div class="grid" id="theoryGrid"></div><div id="aiFeed" class="ai-feed"></div><div id="aiSentinel" style="height:1px"></div>
 </section>
 <section class="section wrap tab-panel" data-panel="home" id="classified">
@@ -276,7 +276,7 @@ function openSettings(){
 function applyLanguage(){const en=appLang==='en';document.documentElement.lang=appLang;
  const map={'.navlinks a:nth-child(1)':en?'HOME':'ГЛАВНАЯ','.navlinks a:nth-child(2)':en?'THEORIES':'ТЕОРИИ','.navlinks a:nth-child(3)':en?'NEWS':'НОВОСТИ','.navlinks a:nth-child(4)':en?'VOTING':'ГОЛОСОВАНИЕ','.navlinks a:nth-child(5)':en?'PROFILE':'ПРОФИЛЬ','.navlinks a:nth-child(6)':en?'CLASSIFIED':'АРХИВ','.navlinks a:nth-child(7)':en?'ABOUT':'О ПРОЕКТЕ','.eyebrow':en?'AN ARCHIVE OF THE UNEXPLAINED / EST. 2026':'АРХИВ НЕОБЪЯСНИМОГО / ОСНОВАН В 2026','.hero-content>p':en?'Some stories do not end with an answer. They begin with a question. Welcome to an archive of mysteries, hypotheses and strange coincidences.':'Некоторые истории не заканчиваются ответом. Они начинаются с вопроса. Добро пожаловать в архив загадок, гипотез и странных совпадений.','.actions .btn:first-child':en?'EXPLORE THE ARCHIVE ↗':'ИССЛЕДОВАТЬ АРХИВ ↗','.actions .btn.secondary':en?'SUBMIT A THEORY +':'ПРЕДЛОЖИТЬ ТЕОРИЮ +','#theories .section-head h2':en?'OPEN CASES.':'ОТКРЫТЫЕ ДЕЛА.','#theories .section-note':en?'SELECT A FILE TO INVESTIGATE ↘':'ВЫБЕРИ ДЕЛО ДЛЯ ИЗУЧЕНИЯ ↘','#classified .section-head h2':en?'CLASSIFIED.':'СЕКРЕТНЫЙ АРХИВ.','#about .section-head h2':en?'DON’T BELIEVE. VERIFY.':'НЕ ВЕРЬ. ПРОВЕРЯЙ.','.archive-copy h3':en?'The truth begins with documents.':'Правда начинается с документов.','.archive-copy p':en?'Explore real historical programs, declassified documents and events that once seemed unbelievable. A document is the beginning of an investigation, not its conclusion.':'Здесь собраны материалы о реальных исторических проектах, рассекреченных документах и событиях, которые когда-то казались невероятными. Документ — это начало расследования, а не готовый вывод.','.archive-copy .btn':en?'OPEN DOCUMENT ↗':'ОТКРЫТЬ ДОКУМЕНТ ↗'};
  Object.entries(map).forEach(([sel,val])=>{let el=document.querySelector(sel);if(el)el.textContent=val});
- const filters={ALL:en?'ALL FILES':'ВСЕ ДЕЛА',SPACE:en?'SPACE':'КОСМОС',HISTORY:en?'HISTORY':'ИСТОРИЯ',TECH:en?'TECH':'ТЕХНОЛОГИИ',PARANORMAL:en?'PARANORMAL':'ПАРАНОРМАЛЬНОЕ',SOCIETY:en?'SOCIETY':'ОБЩЕСТВО',MYSTERY:en?'MYSTERY':'ЗАГАДКИ',SAVED:en?'★ SAVED':'★ ИЗБРАННОЕ'};
+ const filters={ALL:en?'ALL THEORIES':'ВСЕ ТЕОРИИ',SPACE:en?'SPACE':'КОСМОС',HISTORY:en?'HISTORY':'ИСТОРИЯ',TECH:en?'TECH':'ТЕХНОЛОГИИ',PARANORMAL:en?'PARANORMAL':'ПАРАНОРМАЛЬНОЕ',SOCIETY:en?'SOCIETY':'ОБЩЕСТВО',MYSTERY:en?'MYSTERY':'ЗАГАДКИ',SAVED:en?'★ SAVED':'★ ИЗБРАННОЕ'};
  document.querySelectorAll('.filter').forEach(b=>{if(filters[b.dataset.cat])b.textContent=filters[b.dataset.cat]});
  document.querySelector('.search input').placeholder=en?'SEARCH THE ARCHIVE...':'ПОИСК ПО АРХИВУ...';
  document.querySelectorAll('.stat small')[0].textContent=en?'ARCHIVED FILES':'МАТЕРИАЛОВ В АРХИВЕ';document.querySelectorAll('.stat small')[1].textContent=en?'SUBJECT CATEGORIES':'КАТЕГОРИЙ';document.querySelectorAll('.stat small')[2].textContent=en?'UNANSWERED QUESTIONS':'ВОПРОСОВ БЕЗ ОТВЕТА';
@@ -1845,7 +1845,7 @@ body.rainbow{--text:var(--acid)!important;--muted:var(--acid)!important}
 ОТКРЫТЫЕ ДЕЛА|תיקים פתוחים|未结档案|CASOS ABIERTOS|القضايا المفتوحة|DOSSIERS OUVERTS
 СЕКРЕТНЫЙ АРХИВ|ארכיון סודי|秘密档案|ARCHIVO SECRETO|الأرشيف السري|ARCHIVES SECRÈTES
 НЕ ВЕРЬ. ПРОВЕРЯЙ|אל תאמין. תבדוק|别轻信，要核实|NO CREAS. VERIFICA|لا تصدّق. تحقّق|NE CROIS PAS. VÉRIFIE
-ВСЕ ДЕЛА|הכול|全部|TODOS|الكل|TOUT
+ВСЕ ТЕОРИИ|הכול|全部|TODOS|الكل|TOUT
 КОСМОС|חלל|太空|ESPACIO|الفضاء|ESPACE
 ИСТОРИЯ|היסטוריה|历史|HISTORIA|التاريخ|HISTOIRE
 ТЕХНОЛОГИИ|טכנולוגיה|科技|TECNOLOGÍA|التقنية|TECHNOLOGIE
@@ -2918,5 +2918,42 @@ setInterval(()=>document.querySelectorAll('.dm-list *').forEach(n=>{const t=n.fi
 @keyframes fxfloat{50%{background-position:center 30%}}
 </style>
 <style>.gx-hero{display:flex;flex-direction:column;align-items:center;width:132px;margin:5px;padding:10px;border:1px solid;border-radius:24px;background:#ffffff1c;box-shadow:inset 0 1px #fff5}.gx-hero img{width:100px;height:100px}</style>
+<style>
+.toolbar #topicBtn{flex:none;width:44px;height:44px;align-self:center;display:grid;place-items:center;padding:0;border-radius:50%;background:var(--panel);border:1px solid var(--line);color:var(--acid)}
+.toolbar .search{flex:1 1 calc(100% - 60px)!important;height:50px}
+.toolbar .filter[data-cat="ALL"]{flex:none;align-self:center;height:40px;padding:0 10px!important;font-size:9px!important}
+#topicPanel{flex-basis:100%;display:flex;flex-wrap:wrap;gap:7px}
+#topicPanel[hidden]{display:none}
+#topicPanel button{border:1px solid var(--line);border-radius:20px;background:var(--panel);color:var(--muted);padding:9px 13px;font:11px var(--mono)}
+#topicPanel button.on{color:var(--acid);border-color:var(--acid)}
+</style>
+<script>
+(()=>{
+const all_=document.querySelector('.toolbar .filter[data-cat="ALL"]'),box=document.querySelector('.toolbar .search'),grid=document.getElementById('theoryGrid'),input=document.getElementById('searchInput');
+if(!all_||!box||!grid||!input)return;
+const T=[['Масоны',/масон/i],['Иллюминаты',/иллюминат/i],['Рептилоиды',/репт[ио]лоид/i],['НЛО',/нло|уфолог|инопланет/i,'НЛО'],['Плоская Земля',/плоск(ая|ой) земл/i],['Луна',/лунн(ый|ого|ом) заговор|высад\S* на луну/i,'лунный заговор'],['Химтрейлы',/химтрейл/i],['Нибиру',/нибиру/i],['Аннунаки',/аннунак/i],['Зона 51',/зона 51/i],['Люди в чёрном',/люди в ч[её]рном/i],['Новый мировой порядок',/нов\S+ миров\S+ порядк|новый мировой порядок/i],['Спецслужбы',/спецслужб|цру|кгб|фбр/i],['Убийства',/убийств/i],['Медицина',/вакцин|медицин|фармацевт/i],['Технологии',/5g|haarp|чипирован/i,'HAARP 5G'],['Катастрофы',/катастроф|крушени/i],['Атлантида',/атлантид/i]];
+let cur=null;
+const btn=document.createElement('button');btn.type='button';btn.id='topicBtn';btn.setAttribute('aria-label','Фильтр по темам');
+btn.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg>';
+box.before(btn);
+const panel=document.createElement('div');panel.id='topicPanel';panel.hidden=true;all_.after(panel);
+btn.onclick=()=>panel.hidden=!panel.hidden;
+const match=t=>cur[1].test(t.title+' '+t.desc+' '+(t.body||''));
+function paintTopic(){
+  if(!cur)return;
+  const q=input.value.toLowerCase().trim();
+  const arr=all().filter(t=>match(t)&&(t.title+' '+t.desc).toLowerCase().includes(q));
+  grid.innerHTML=arr.length?arr.map(t=>`<article class="card" onclick="openTheory('${esc(t.id)}')"><div class="card-top"><span class="tag">${esc(t.cat)}</span></div><h3>${esc(t.title)}</h3><p>${esc(t.desc)}</p><div class="card-bottom"><span>${esc(t.date)}</span><span class="arrow">↗</span></div></article>`).join(''):'<p>По этой теме пока ничего нет.</p>';
+}
+const base=render;render=function(){base.apply(this,arguments);paintTopic()};
+const clear=()=>{cur=null;panel.querySelectorAll('button').forEach(b=>b.classList.remove('on'))};
+T.forEach(t=>{const b=document.createElement('button');b.type='button';b.textContent=t[0];panel.append(b);
+  b.onclick=async()=>{clear();cur=t;b.classList.add('on');activeCat='ALL';render();
+    try{const hits=await window.masonWiki(t[2]||t[0]);window.masonWikiAdd(hits.filter(x=>t[1].test(x.title+' '+x.body)),'topic')}catch(e){}};
+});
+input.addEventListener('input',paintTopic);
+document.addEventListener('click',e=>{if(e.target.closest('.filter')){clear();panel.hidden=true}},true);
+})();
+</script>
 </body>
 </html> 
