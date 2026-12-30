@@ -1359,8 +1359,13 @@ renderProfile();paint();setInterval(paint,1000);
 <!-- рекомендации дня -->
 <script>
 (function(){
-const KEY='mason_daily_rec',STEP=30;
-const Q=['теория заговора','НЛО наблюдения','неразгаданные тайны','аномальное явление','загадки истории','криптозоология','таинственное исчезновение','псевдонаучная гипотеза','загадки космоса','секретный проект спецслужб','палеоконтакт','мистическая легенда'];
+const KEY='mason_daily_rec_v3',STEP=30;
+const Q=['теория заговора','конспирологическая теория','конспирология','теория заговора правительство','теория заговора спецслужбы','теория заговора НЛО уфология','теория заговора масоны иллюминаты','теория заговора убийство','теория заговора космос Луна','теория заговора медицина','теория заговора катастрофа','мировое правительство заговор','масонство','иллюминаты','рептилоиды','плоская Земля','химтрейлы','Нибиру','аннунаки','Зона 51','люди в чёрном','новый мировой порядок','теория полой Земли'];
+const TOPIC=/масон|иллюминат|репт(и|о)лоид|рептили?анц|плоск(ая|ой) земл|пол(ая|ой) земл|химтрейл|нибиру|аннунак|зона 51|люди в ч[её]рном|новый мировой порядок|золотой миллиард|глубинное государство|qanon/i;
+const THEORY=/теори[а-яё]* (всемирного |мирового )?заговор|конспиролог|(мировом|мирового|тайном|тайного) (заговор|правительств)/i;
+const BIO=/настоящее имя|\(род\.|(^|\s)род\. \d|родил(ся|ась)/i;
+const WORK=/—[^.]{0,120}(фильм|сериал|телепередач|роман(?![а-яё])|повесть|книга|компьютерная игра|видеоигра|альбом|песня|комикс|блогер|журналист|писатель|политик|актёр|издани|телеканал)/i;
+const isTheory=(title,text)=>(THEORY.test(title+' '+text.slice(0,600))||TOPIC.test(title+' '+text.slice(0,250)))&&!BIO.test(text.slice(0,300))&&!WORK.test(text.slice(0,250));
 const grid=document.getElementById('theoryGrid'),input=document.getElementById('searchInput');
 if(!grid||!input)return;
 const btn=document.createElement('button');
@@ -1379,6 +1384,11 @@ function localDay(){
   return l;
 }
 const card=t=>`<article class="card" onclick="openTheory('${esc(t.id)}')"><div class="card-top"><span class="tag">${esc(t.cat)}</span><button class="fav ${saved.includes(t.id)?'saved':''}" onclick="event.stopPropagation();toggleFav('${esc(t.id)}')" aria-label="В избранное">${saved.includes(t.id)?'★':'☆'}</button></div><h3>${esc(t.title)}</h3><p>${esc(t.desc)}</p><div class="card-bottom"><span>${esc(t.date)}</span><span class="arrow">↗</span></div></article>`;
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}};
+function reorder(){
+  const v=store.viewed||{};
+  store.items=store.items.map(t=>[v[t.id]||0,Math.random(),t]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[2]);
+}
 function register(){
   const have=new Set(all().map(t=>t.id));
   store.items.forEach(t=>{if(!have.has(t.id))aiItems.push(t)});
@@ -1387,6 +1397,7 @@ function paint(){
   if(!isHome()){btn.hidden=true;return}
   const list=store.items.length?store.items:localDay();
   grid.innerHTML=list.slice(0,count).map(card).join('');
+  if(!document.hidden&&store.items.length){const v=store.viewed=store.viewed||{},now=Date.now();list.slice(0,count).forEach(t=>{v[t.id]=v[t.id]||now});persist()}
   btn.hidden=count>=list.length&&!failed;
   btn.textContent=failed?'ЗАГРУЗИТЬ ИЗ ИНТЕРНЕТА':'ПОКАЗАТЬ ЕЩЁ';
 }
@@ -1405,12 +1416,12 @@ async function load(){
   const day=dayNow();
   if(busy||(store.day===day&&store.items.length))return;
   busy=true;
-  const offset=(Math.floor(day/2)%5)*20;
-  const res=await Promise.allSettled(Array.from({length:6},(_,i)=>search(Q[(day*6+i)%Q.length],offset)));
+  const offset=(day%3)*20;
+  const res=await Promise.allSettled(Q.map(q=>search(q,offset)));
   const found=new Map();
   res.forEach(r=>{if(r.status==='fulfilled')r.value.forEach(p=>{
     const text=String(p.extract||'').replace(/\s+/g,' ').trim();
-    if(text.length<120||/^Список|значения\)/.test(p.title)||/^[^,()]+, [^,]+$/.test(p.title))return;
+    if(text.length<120||!isTheory(p.title,text)||/^Список|значения\)/.test(p.title)||/^[^,()]+, [^,]+$/.test(p.title))return;
     found.set(p.pageid,{id:'rec_'+p.pageid,cat:/косм|луна|марс|нло|планет|звезд/i.test(p.title)?'SPACE':/истор|войн|древн|археолог/i.test(p.title)?'HISTORY':'MYSTERY',title:p.title,level:'REFERENCE LEAD',date:'WIKIPEDIA',desc:text.slice(0,220),body:text.slice(0,900),status:'Справочный материал. Наличие статьи не доказывает теорию.',source:'https://ru.wikipedia.org/?curid='+p.pageid});
   })});
   const list=[...found.values()];
@@ -1420,9 +1431,9 @@ async function load(){
   const items=fresh.concat(old.slice(0,Math.max(0,STEP-fresh.length))).slice(0,90);
   busy=false;
   if(items.length){
-    store={day,items,seen:store.seen.concat(items.map(t=>t.id)).slice(-1500)};
+    store={viewed:store.viewed,day,items,seen:store.seen.concat(items.map(t=>t.id)).slice(-1500)};
     count=STEP;
-    failed=false;register();
+    failed=false;reorder();register();
     try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}
   }else failed=true;
   render();
@@ -1431,9 +1442,12 @@ btn.addEventListener('click',()=>{if(failed&&count>=(store.items.length||theorie
 input.addEventListener('input',paint);
 document.querySelectorAll('.filter').forEach(b=>b.addEventListener('click',paint));
 aiItems=aiItems.filter(t=>!String(t.id).startsWith('rec_')||saved.includes(t.id)||(typeof pinnedIds!=='undefined'&&pinnedIds.includes(t.id)));
-register();render();load();
+reorder();register();render();load();
 setInterval(()=>{if(!failed)load()},60000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){const v=store.viewed||{},now=Date.now();(store.items||[]).slice(0,count).forEach(t=>{if(v[t.id])v[t.id]=now});persist();return}
+  count=STEP;reorder();render();load();
+});
 })();
 </script>
 <style>
