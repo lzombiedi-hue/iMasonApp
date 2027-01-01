@@ -1636,7 +1636,7 @@ function shrink(src,w){
 const gifts=q=>[...document.querySelectorAll(q)].map(o=>[o.textContent.trim(),o.style.getPropertyValue('--rarity').trim()]);
 async function snapshot(){
   const t=document.querySelector('#mxHero .mx-title'),a=document.querySelector('.mx-ava');
-  return {id:PID,album:JSON.parse(localStorage.getItem('mx_album')||'""'),
+  return {id:PID,mx:window.mxExtra?.(),album:JSON.parse(localStorage.getItem('mx_album')||'""'),
     nick:jReal(profileData.nickname),bio:profileData.bio===defaultProfile.bio?'':cut(profileData.bio,200),avatar:await shrink(profileData.avatar,200),cover:await shrink(profileData.cover,600),
     title:t?t.textContent:'',tc:t?t.style.getPropertyValue('--f').trim():'',
     frame:a&&a.dataset.f?a.style.getPropertyValue('--f').trim():'',
@@ -1686,7 +1686,7 @@ function profile(u){
   const p=(SOC.th[u]?.items||[]).find(x=>x&&x.id===PID)||{},n=theoriesOf(u).length,f=col(p.frame),pins=(p.pins||[]).slice(0,3);
   const cards=p.cards||(p.gifts||[]).map(g=>[g[0],g[1],'',0]);
   $('modalContent').innerHTML=`<div class="profile-shell" style="margin-top:22px"><div class="profile-cover"></div>
-  <div id="fpHero"><div class="mx-ava" ${f?`data-f="1" style="--f:${f}"`:''}><img class="avatar" alt="Аватар"></div>
+  <div id="fpHero" data-u="${esc(u)}"><div class="mx-ava" ${f?`data-f="1" style="--f:${f}"`:''}><img class="avatar" alt="Аватар"></div>
   <div class="mx-line"><h3 class="profile-name">${esc(jNick(u))}</h3></div>
   <div class="mx-line mx-title-row"><span class="mx-title" style="--f:${col(p.tc)||'#777'}">${esc(p.title||'без титула')}</span></div>
   <div class="mx-line"><span class="news-meta" style="font-size:15px;text-transform:none">${esc(socName(u))}</span><span class="profile-bio">${esc(p.bio||'')}</span></div>
@@ -2551,14 +2551,35 @@ setInterval(()=>{launcher();splash()},1000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)shown=false});
 
 /* всевидящее око: одно предсказание в день, изредка с подарком */
-const A='Сегодня|До заката|Ближе к вечеру|После полуночи|В ближайший час|Утром|Неожиданно|Очень скоро|В тишине|Между делом|Когда меньше всего ждёшь|До конца дня|На этой неделе|Без предупреждения|С первым сообщением|В дороге|Перед сном|Уже сейчас|В случайном разговоре|Под вечерними огнями'.split('|'),B='ты заметишь знак|откроется старая тайна|друг подскажет ответ|найдётся пропавшая деталь|изменится твоя версия|придёт важная весть|всплывёт забытое имя|сложится странный узор|повторится одно число|появится новый след|ты услышишь нужное слово|случится удачное совпадение|вернётся старый вопрос|приоткроется закрытая дверь|ты поймёшь чужой намёк|проявится скрытая связь|ты увидишь то, что другие пропустили|догадка окажется близка к истине|мелочь укажет дорогу|молчание скажет больше слов'.split('|'),C='доверься внимательному взгляду|не спеши с выводами|проверь это дважды|запиши, чтобы не забыть|поделись этим с другом|посмотри с другой стороны|не отмахивайся от странного|сохрани спокойствие|задай ещё один вопрос|вспомни, что было вчера|ищи там, где уже смотрел|не верь первой версии|начни с самого простого|обрати внимание на время|прислушайся к себе|оставь место сомнению|иди по фактам|дождись подтверждения|не упусти подробности|сделай первый шаг'.split('|');
-/* своё для каждого аккаунта, новое каждый день: 8000 вариантов без повторов */
+const T=['Скоро','Совсем скоро','В ближайшие дни','На этой неделе','В этом месяце','Очень скоро'],P=`ты познакомишься с новым человеком|Возможно, это твоя судьба.|Вы быстро найдёте общий язык.|Этот человек может стать хорошим другом.
+тебе напишет человек, о котором ты думаешь|Ответь ему тепло.|Разговор поднимет тебе настроение.|Возможно, он тоже скучал.
+тебя ждёт приятный сюрприз|Он придёт, когда ты не ждёшь.|Ты будешь улыбаться весь день.|Прими его с радостью.
+у тебя исполнится маленькое желание|За ним может исполниться и большое.|Не забудь порадоваться этому.|Удача сейчас рядом с тобой.
+ты получишь хорошую новость|Поделись ей с близкими.|Она тебя очень обрадует.|С неё начнётся что-то хорошее.
+кто-то сделает тебе комплимент|Поверь, это от чистого сердца.|Ты нравишься людям больше, чем думаешь.|Улыбнись в ответ.
+тебе улыбнётся удача|Не бойся попробовать что-то новое.|Лови момент.|Всё сложится в твою пользу.
+ты получишь подарок|Он будет очень кстати.|В нём будет частичка заботы.|Не забудь сказать спасибо.
+у тебя появится новый друг|С ним будет легко и весело.|У вас окажется много общего.|Эта дружба может быть долгой.
+тебя пригласят в интересное место|Соглашайся, будет здорово.|Там тебя ждут новые знакомства.|Этот день запомнится.
+ты найдёшь то, что давно не получалось найти|Это тебя порадует.|Загляни в неожиданные места.|Заодно найдётся что-то ещё.
+у тебя получится то, что раньше не получалось|Ты этого заслуживаешь.|Просто попробуй ещё раз.|Ты будешь гордиться собой.
+ты узнаешь, что кому-то ты очень нравишься|Присмотрись к тем, кто рядом.|Это будет приятно.|Возможно, это взаимно.
+вернётся человек из прошлого|Решать, впускать ли его, будешь ты.|Вам есть о чём поговорить.|Слушай своё сердце.
+ты сильно посмеёшься|Смех прогонит все тревоги.|Рядом будут приятные люди.|Этот момент захочется повторить.
+тебе придёт отличная идея|Обязательно запиши её.|Она может многое изменить.|Не откладывай её надолго.
+у тебя появится новое увлечение|Оно принесёт много радости.|У тебя будет хорошо получаться.|Через него придут новые друзья.
+тебе помогут в важном деле|Не стесняйся просить о помощи.|Всё окажется проще, чем кажется.|Рядом есть надёжные люди.
+ты помиришься с тем, с кем была обида|Сделай первый шаг.|На душе станет легко.|Вы станете ещё ближе.
+тебя ждёт очень счастливый день|Проведи его с теми, кто дорог.|Замечай приятные мелочи.|Ты надолго его запомнишь.`.split('\n').map(x=>x.split('|'));
+/* своё для каждого аккаунта, новое каждый день: 360 вариантов */
 function prophecy(){
   let id=(typeof SOC!=='undefined'&&SOC.uid)||read('mn_seed','');
   if(!id){id=Math.random().toString(36).slice(2);put('mn_seed',id)}
   let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))>>>0;
-  const n=(h+night()*7919)%(A.length*B.length*C.length);
-  return A[n%20]+' '+B[Math.floor(n/20)%20]+': '+C[Math.floor(n/400)]+'.';
+  const n=(h+night()*7919)%(P.length*3*T.length);
+  const p=P[n%P.length];
+  const tip='напиши другу первым|сделай кому-то комплимент|открой новую теорию|выпей воды и отдохни глазами|доведи до конца одно маленькое дело|поблагодари близкого человека|прогуляйся хотя бы 10 минут|ляг спать пораньше|попробуй что-то новое|проверь новость, прежде чем поверить|улыбнись своему отражению|убери одну лишнюю вещь со стола|задай другу интересный вопрос|послушай любимую песню'.split('|');
+  return T[(n+Math.floor(n/(P.length*3)))%T.length]+' '+p[0]+'. '+p[1+Math.floor(n/P.length)%3]+'<br><br><b>👁 Совет от Ока:</b> '+tip[(h+night())%tip.length]+'.';
 }
 function win(icon,title,text,color){
   $('gfWin')?.remove();const o=document.createElement('div');o.id='gfWin';
@@ -2571,7 +2592,7 @@ function look(){
   if(Math.random()<0.12){ /* шанс подарка 12% */
     const free=window.masonFreeGift,rare=window.masonRareGift;
     const g=(Math.random()<0.6?free?.()||rare?.():rare?.()||free?.());
-    if(g){win(g.icon,'Око дарит подарок',g.label+'. Он уже в «Моих подарках».',g.color);return}
+    if(g){win(g.icon,'Око дарит подарок',g.label+'. Он уже в «Моих подарках».<br><br>'+prophecy(),g.color);return}
   }
   win('👁','Предсказание дня',prophecy());
 }
@@ -2979,5 +3000,111 @@ document.addEventListener('click',e=>{if(e.target.closest('.filter')){clear();pa
 :is(#mxHero,#fpHero) .mx-ava{position:relative;z-index:2}
 :is(#mxHero #giftCoverRow,#fpHero #fpGifts) .gift-orb{width:48px!important;height:48px!important;margin:-24px!important;border-radius:50%;pointer-events:auto;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;background:radial-gradient(circle at 32% 26%,#fff9,#fff2 36%,#ffffff0a 62%,var(--rarity) 145%)!important;border:1px solid #fff7!important;box-shadow:0 0 12px var(--rarity),inset 0 0 9px #fff5!important}
 </style>
+<style>
+.xg{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:14px;background:#0a0c1466;backdrop-filter:blur(8px)}
+.xg>div{position:relative;width:100%;max-width:420px;max-height:88vh;overflow:auto;padding:22px 18px;border-radius:32px;background:linear-gradient(160deg,#ffffffe0,#eef1ffb8);border:1px solid #fff;box-shadow:0 20px 60px #0006,inset 0 1px 0 #fff;backdrop-filter:blur(30px) saturate(180%);color:#15161c;font:14px system-ui;text-align:center}
+.xg h3{margin:0 0 14px;font-size:20px;color:#15161c}
+.xg button,.xg select,.xg input{font:inherit;color:#15161c;background:#ffffffb0;border:1px solid #fff;border-radius:14px;padding:9px 12px;box-shadow:0 2px 10px #0001}
+.xg .x,.xg .s{position:absolute;top:14px;right:14px;width:34px;height:34px;padding:0;border-radius:50%}.xg .s{right:auto;left:14px}
+.xgr{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.xgr>div{padding:12px 6px;border-radius:22px;background:#ffffff80}
+.xgr small,.xm{display:block;color:#5b5f70;font-size:12px}
+.xgr .off svg{filter:brightness(.25) grayscale(1);opacity:.7}
+.xb{border:0;background:none;padding:0;margin-left:6px;vertical-align:middle;display:inline-flex;gap:2px;align-items:center;cursor:pointer;color:inherit;font-size:11px}
+.xl{display:flex;align-items:center;gap:8px;width:190px;margin:4px auto;font:700 12px system-ui}.xl i{flex:1;height:5px;border-radius:9px;background:#8884;overflow:hidden}.xl u{display:block;height:100%;background:linear-gradient(90deg,#5ac8fa,#af52de,#ff2d55)}
+.xp{padding:12px;border-radius:22px;background:#ffffff80;margin-bottom:10px;text-align:left;line-height:1.55}.xp select,.xp input{width:100%;box-sizing:border-box;margin-bottom:6px}
+.xs{font-size:52px;font-weight:800;background:linear-gradient(90deg,#007aff,#af52de,#ff2d55);-webkit-background-clip:text;color:transparent}
+</style>
+<script>
+(()=>{
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const me=()=>(typeof SOC!=='undefined'&&SOC.uid)||'',pub=u=>(SOC.th[u]?.items||[]).find(x=>x&&x.id==='__profile')||{};
+const today=()=>new Date().toDateString();
+function stats(u){
+  const own=!u||u===me(),p=own?{}:pub(u),m=p.mx||{};
+  const count=a=>(a||[]).filter(x=>u&&x.user_id===u).length;
+  const s={c:count(SOC.com),l:count(SOC.tl),r:m.r||0,f:m.f||0,d:m.d||0,g:(p.cards||[]).length,t:(SOC.th[u]?.items||[]).filter(x=>x.id!=='__profile').length};
+  if(!own){for(const k in m.s||{})s[k]=Math.max(s[k]||0,m.s[k]);return s}
+  const st=get('masonapp_gifts_v1',{}),days=get('mx_days',{n:0});
+  if(days.at!==today())put('mx_days',Object.assign(days,{at:today(),n:days.n+1}));
+  Object.assign(s,{r:new Set(st.stats?.reads||[]).size,g:(st.owned||[]).length,f:me()?Object.keys(SOC.out[me()]||{}).length:0,d:days.n,t:userItems.length});
+  const best=get('mx_best',{});for(const k in s)best[k]=s[k]=Math.max(s[k],best[k]||0);put('mx_best',best);return s;
+}
+const level=s=>{const x=s.t*20+s.r*5+s.c*5+s.l*2+s.g*10+s.d*15,n=Math.floor((1+Math.sqrt(1+4*x/25))/2),a=25*n*(n-1);return{n,p:(x-a)/(50*n)*100,left:a+50*n-x}};
+const A=[
+['Первый шаг','Открой 1 теорию',s=>s.r>=1,'M5 19L19 5M9 5h10v10','#34c759'],
+['Свой голос','Напиши 1 комментарий',s=>s.c>=1,'M4 5h16v11H11l-5 4v-4H4z','#0a84ff'],
+['Не один','Добавь 1 друга',s=>s.f>=1,'M9 11a3 3 0 100-6 3 3 0 000 6zM3 19c0-7 12-7 12 0M17 8v6M14 11h6','#ff9f0a'],
+['Автор','Добавь свою теорию',s=>s.t>=1,'M4 20l1-5L16 4l4 4L9 19z','#af52de'],
+['Исследователь','Открой 50 теорий',s=>s.r>=50,'M10 17a7 7 0 100-14 7 7 0 000 14zM15 15l6 6','#00c7be'],
+['Душа архива','30 комментариев',s=>s.c>=30,'M12 3c5 5 6 8 6 12a6 6 0 01-12 0c0-3 2-5 3-6 0 3 1 4 2 4 2-2 2-6 1-10z','#ff453a'],
+['Большое сердце','100 лайков',s=>s.l>=100,'M12 20C-4 10 6-1 12 7c6-8 16 3 0 13z','#ff2d55'],
+['Коллекционер','Собери 20 подарков',s=>s.g>=20,'M6 4h12l3 5-9 11L3 9zM3 9h18','#5e5ce6'],
+['Верный Оку','Заходи 30 разных дней',s=>s.d>=30,'M2 12q10-12 20 0-10 12-20 0zM12 15a3 3 0 100-6 3 3 0 000 6z','#bf8f00'],
+['Легенда ложи','Получи 15 уровень',s=>level(s).n>=15,'M3 18h18M4 15L3 6l5 4 4-6 4 6 5-4-1 9z','#1c1c3c']];
+const SK={'Разные':0,'Золото':'#c99400','Серебро':'#8e99ab','Неон':'#00c86f','Рубин':'#d6004c','Лёд':'#2aa9e0'};
+let gid=0;
+const badge=(i,size,skin)=>{const c=SK[skin]||A[i][4],g='xg'+ ++gid;return `<svg width="${size}" height="${size}" viewBox="0 0 48 48"><defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".4" stop-color="${c}"/><stop offset="1" stop-color="#111"/></linearGradient></defs><path d="M24 1l7 5 9 1 2 9 5 8-5 8-2 9-9 1-7 5-7-5-9-1-2-9-5-8 5-8 2-9 9-1z" fill="url(#${g})"/><circle cx="24" cy="24" r="16" fill="${c}" stroke="#fffa" stroke-width="1.5"/><path d="${A[i][3]}" transform="translate(12 12)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`};
+const skinOf=u=>(!u||u===me())?get('mx_badge','Разные'):pub(u).mx?.k;
+function sheet(html){document.querySelector('.xg')?.remove();const o=document.createElement('div');o.className='xg';o.innerHTML='<div><button class="x">✕</button>'+html+'</div>';o.onclick=e=>{if(e.target===o||e.target.closest('.x'))o.remove()};document.body.append(o);return o}
+function achievements(u){
+  const s=stats(u),own=!u||u===me(),k=skinOf(u);
+  const o=sheet((own?'<button class="s">⚙</button>':'')+`<h3>Достижения</h3><div class="sk" hidden style="margin-bottom:12px">${Object.keys(SK).map(n=>`<button data-k="${n}">${n}</button> `).join('')}</div><div class="xgr">${A.map((a,i)=>`<div class="${a[2](s)?'':'off'}">${badge(i,64,k)}<b style="display:block">${a[0]}</b><small>${a[1]}</small></div>`).join('')}</div>`);
+  if(own){o.querySelector('.s').onclick=()=>{const x=o.querySelector('.sk');x.hidden=!x.hidden};o.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{put('mx_badge',b.dataset.k);achievements(u);paint()})}
+}
+window.mxExtra=()=>{const s=stats(me());return{r:s.r,f:s.f,d:s.d,s,k:get('mx_badge','Разные'),b:get('mx_birth','')}};
+function paint(){
+  if(typeof SOC==='undefined')return;
+  document.querySelectorAll('#mxHero,#fpHero').forEach(h=>{
+    const row=h.querySelector('.mx-title-row');if(!row)return;
+    const u=h.id==='fpHero'?h.dataset.u:me(),s=stats(u),l=level(s),k=skinOf(u),got=A.map((a,i)=>a[2](s)?i:-1).filter(i=>i>=0),sig=[u,l.n,l.left,got,k].join();
+    if(h.dataset.x===sig&&h.querySelector('.xl'))return;h.dataset.x=sig;
+    h.querySelectorAll('.xl,.xb').forEach(e=>e.remove());
+    row.insertAdjacentHTML('beforebegin',`<div class="xl" title="До следующего уровня: ${l.left}">${l.n}<i><u style="width:${l.p}%"></u></i>${l.n+1}</div>`);
+    const b=document.createElement('button');b.className='xb';b.setAttribute('aria-label','Достижения');
+    b.innerHTML=(got.length?got.slice(-3):[0]).map(i=>badge(i,26,k)).join('')+(got.length>3?'+'+(got.length-3):'');
+    if(!got.length)b.style.filter='grayscale(1) brightness(.4)';
+    b.onclick=e=>{e.stopPropagation();achievements(u)};row.append(b);
+  });
+}
+setInterval(paint,1000);
+
+const Z=[['♈ Овен','Арес, бог-воин'],['♉ Телец','Афродита, богиня любви'],['♊ Близнецы','Гермес, вестник богов'],['♋ Рак','Селена, богиня луны'],['♌ Лев','Аполлон, бог солнца'],['♍ Дева','Деметра, богиня урожая'],['♎ Весы','Фемида, богиня справедливости'],['♏ Скорпион','Аид, хранитель тайн'],['♐ Стрелец','Хирон, мудрый кентавр'],['♑ Козерог','Кронос, повелитель времени'],['♒ Водолей','Прометей, даритель огня'],['♓ Рыбы','Посейдон, владыка морей']];
+const C='🐀 Крыса,🐂 Бык,🐅 Тигр,🐇 Кролик,🐉 Дракон,🐍 Змея,🐎 Лошадь,🐐 Коза,🐒 Обезьяна,🐓 Петух,🐕 Собака,🐖 Свинья'.split(',');
+function astro(b){
+  const d=new Date(b+'T12:00:00Z'),n=d/864e5+2440587.5-2451545,g=(357.528+.9856003*n)*Math.PI/180;
+  const lon=((280.46+.9856474*n+1.915*Math.sin(g)+.02*Math.sin(2*g))%360+360)%360,z=Math.floor(lon/30);
+  const y=+new Intl.DateTimeFormat('en-u-ca-chinese',{year:'numeric',timeZone:'UTC'}).formatToParts(d).find(p=>p.type==='relatedYear').value;
+  let num=[...b.replace(/-/g,'')].reduce((a,c)=>a+ +c,0);while(num>9&&num!==11&&num!==22)num=[...''+num].reduce((a,c)=>a+ +c,0);
+  return{z,c:((y-4)%12+12)%12,e:['Металл','Вода','Дерево','Огонь','Земля'][Math.floor(y%10/2)],num,edge:lon%30<.5||lon%30>29.5};
+}
+function match(a,b){
+  const x=a.z%4,y=b.z%4,w=x===y?92:(x+y)%4===2?84:Math.abs(a.z-b.z)===6?65:48;
+  const q=Math.abs(a.c-b.c),h=q===6?30:(a.c+b.c)%12===1?96:q%4===0?90:60;
+  const m=95-Math.abs(a.num%9-b.num%9)*6;
+  return{all:Math.round(w*.45+h*.35+m*.2),w,h,m};
+}
+function compat(){
+  const pick=['me',''],friends=me()?Object.keys(SOC.out[me()]||{}):[],manual={};
+  const name=v=>v==='me'?'Я':v==='date'?'Другой человек':v?socName(v):'Никто';
+  const birth=v=>v==='me'?get('mx_birth',''):v==='date'?'':pub(v).mx?.b||get('mx_b_'+v,'');
+  const o=sheet('<h3>Совместимость</h3><div class="c"></div>'),c=o.querySelector('.c');
+  function draw(){
+    const res=pick.map((v,i)=>v?manual[i]||birth(v):'');
+    c.innerHTML=pick.map((v,i)=>{const b=res[i],a=b&&astro(b);return `<div class="xp"><select data-i="${i}"><option value="">Выбрать…</option>${['me',...friends,'date'].map(f=>`<option value="${esc(f)}" ${f===v?'selected':''}>${f==='date'?'➕ Ввести дату рождения':esc(name(f))}</option>`).join('')}</select>${v?`<input type="date" data-d="${i}" value="${b}" min="1901-01-01" max="${new Date().toISOString().slice(0,10)}">`:''}${a?`<b>${Z[a.z][0]}</b>${a.edge?' (граница знаков, важно время рождения)':''}<br>${C[a.c]}, стихия: ${a.e}<br>По мифологии: ${Z[a.z][1]}<br>Число судьбы: ${a.num}`:''}</div>`}).join('');
+    if(res[0]&&res[1]){const r=match(...res.map(astro));c.insertAdjacentHTML('beforeend',`<div class="xs">${r.all}%</div><b>${r.all>=80?'Отличная пара':r.all>=65?'Хорошо ладите':r.all>=50?'Нужно чуть терпения':'Вы очень разные'}</b><span class="xm">Знаки ${r.w}% · восточный гороскоп ${r.h}% · числа ${r.m}%</span>`)}
+    c.insertAdjacentHTML('beforeend','<span class="xm" style="margin-top:10px">Гороскоп для развлечения. Свою дату рождения увидят в приложении другие пользователи.</span>');
+    c.querySelectorAll('[data-i]').forEach(e=>e.onchange=()=>{pick[e.dataset.i]=e.value;delete manual[e.dataset.i];draw()});
+    c.querySelectorAll('[data-d]').forEach(e=>e.onchange=()=>{const i=e.dataset.d,v=pick[i];if(!e.value||e.value<e.min||e.value>e.max)return;manual[i]=e.value;if(v==='me')put('mx_birth',e.value);else if(v!=='date')put('mx_b_'+v,e.value);draw()});
+  }
+  draw();
+}
+let sx=null,sy;
+addEventListener('touchstart',e=>{const t=e.target;sx=null;if(e.touches.length>1||!document.querySelector('.tab-panel.tab-active[data-panel="home"]')||t.closest('input,textarea,.xg,#modal,[class*=sheet]'))return;
+  for(let n=t;n&&n!==document.body;n=n.parentElement)if(n.scrollWidth>n.clientWidth+5&&/auto|scroll/.test(getComputedStyle(n).overflowX))return;
+  sx=e.touches[0].clientX;sy=e.touches[0].clientY},{capture:true,passive:true});
+addEventListener('touchend',e=>{if(sx===null)return;const p=e.changedTouches[0];if(p.clientX-sx<-80&&Math.abs(p.clientY-sy)<60&&typeof SOC!=='undefined')compat();sx=null},{capture:true,passive:true});
+window.mxCompat=compat;window.mxAch=achievements;
+})();
+</script>
 </body>
 </html> 
