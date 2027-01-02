@@ -3106,5 +3106,26 @@ addEventListener('touchend',e=>{if(sx===null)return;const p=e.changedTouches[0];
 window.mxCompat=compat;window.mxAch=achievements;
 })();
 </script>
+<style>
+/* окна следуют теме */
+body.light .xg>div{color-scheme:light}
+body:not(.light) .xg>div{color-scheme:dark;color:#f3f4f8;background:linear-gradient(160deg,#30333ff0,#15171eeb);border-color:#ffffff30;box-shadow:0 20px 60px #000a,inset 0 1px 0 #ffffff26}
+body:not(.light) .xg :is(h3,button,select,input,option){color:#f3f4f8}
+body:not(.light) .xg option{background:#24262f}
+body:not(.light) .xg :is(button,select,input){background:#ffffff18;border-color:#ffffff24}
+body:not(.light) .xg .xb{background:none}
+body:not(.light) .xg :is(.xp,.xgr>div){background:#ffffff12}
+body:not(.light) .xg :is(small,.xm){color:#aeb3c2}
+body:not(.light) .xg .off svg{filter:brightness(.55) grayscale(1);opacity:.5}
+body.light :is(#gfWin,#mnSplash){background:#e9ebf299!important}
+body.light .mn-card,body.light .gx>div,body.light .dm-win{color:#15161c!important;background:#ffffffe8!important;border-color:#fff!important;box-shadow:0 20px 60px #0003}
+body.light .mn-card :is(h2,h3,p,b,small,div),body.light .gx>div :is(h2,h3,p,b,small){color:#15161c!important;text-shadow:none}
+body.light :is(.mn-card,.gx,.dm-win) :is(button,input,textarea,.dm-item),body.light #gxRec{color:#15161c!important;background:#0000000f}
+body.light .mn-card button.main{color:#fff!important;background:#15161c}
+body.light .gx .on,body.light .dm-win .dm-tabs .on{background:#0000002b}
+body.light .gx-hero{background:#0000000a}
+body.light .dm-win .red{color:#d70015!important}
+body.light .dm-win .dm-grid button{background:none}
+</style>
 </body>
 </html> 
