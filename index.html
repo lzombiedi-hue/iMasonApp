@@ -1131,7 +1131,7 @@ function renderRarities(){
 function renderGifts(){
  const host=$('profileGifts');if(!host)return;
  const items=state.owned.map(id=>missions.find(m=>m.id===id)).filter(Boolean);
- host.innerHTML=items.length?`<div class="gift-grid">${items.map(m=>`<div class="gift-card ${state.pinned.includes(m.id)?'pinned':''}" style="--rarity:${rarity[m.rarity].color}"><div class="gift-orb" style="--rarity:${rarity[m.rarity].color}"><span class="gift-emoji">${m.gift}</span></div><div class="rarity-drop" style="--rarity:${rarity[m.rarity].color};margin:8px 0">${rarity[m.rarity].label}</div><button class="gift-pin-btn" onclick="masonPin('${m.id}')">${state.pinned.includes(m.id)?'★ ОТКРЕПИТЬ':'☆ ЗАКРЕПИТЬ НА ОБЛОЖКЕ'}</button></div>`).join('')}</div>`:'<div class="pin-empty">ПОДАРКОВ ПОКА НЕТ. ВЫПОЛНЯЙ ЗАДАНИЯ, ЧТОБЫ СОБРАТЬ КОЛЛЕКЦИЮ.</div>';
+ host.innerHTML=items.length?`<div class="gift-grid">${items.map(m=>`<div class="gift-card ${state.pinned.includes(m.id)?'pinned':''}" style="--rarity:${rarity[m.rarity].color}"><div class="gift-orb" style="--rarity:${rarity[m.rarity].color}"><span class="gift-emoji">${m.gift}</span></div><div class="rarity-drop" style="--rarity:${rarity[m.rarity].color};margin:8px 0">${rarity[m.rarity].label}${(n=>n?' ×'+n:'')(JSON.parse(localStorage.getItem('mx_dups')||'{}')[m.id])}</div><button class="gift-pin-btn" onclick="masonPin('${m.id}')">${state.pinned.includes(m.id)?'★ ОТКРЕПИТЬ':'☆ ЗАКРЕПИТЬ НА ОБЛОЖКЕ'}</button></div>`).join('')}</div>`:'<div class="pin-empty">ПОДАРКОВ ПОКА НЕТ. ВЫПОЛНЯЙ ЗАДАНИЯ, ЧТОБЫ СОБРАТЬ КОЛЛЕКЦИЮ.</div>';
  const cover=$('profileCover');if(cover){let el=$('giftCoverRow');if(!el){el=document.createElement('div');el.id='giftCoverRow';el.style.cssText='position:absolute;left:16px;bottom:12px;display:flex;gap:7px;z-index:2';cover.append(el)}el.innerHTML=state.pinned.map(id=>missions.find(m=>m.id===id)).filter(Boolean).map(m=>`<span class="gift-orb" style="--rarity:${rarity[m.rarity].color}" title="${rarity[m.rarity].label}"><span class="gift-emoji">${m.gift}</span></span>`).join('')}
 }
 async function syncGifts(){
@@ -1158,6 +1158,8 @@ setInterval(()=>{if(typeof SOC==='undefined'||!SOC.on||!SOC.uid||!SOC.myun)retur
  else{if(!got.length)return;state.owned=state.owned.filter(i=>!got.includes(i));state.pinned=state.pinned.filter(i=>!got.includes(i));localStorage.removeItem('mx_own_m')}
  save();renderAll()},3000);
 window.masonFreeGift=()=>{const l=missions.filter(m=>!state.owned.includes(m.id));if(!l.length)return null;const m=l[Math.floor(Math.random()*l.length)];state.owned.push(m.id);save();renderAll();syncGifts();return{icon:m.gift,color:rarity[m.rarity].color,label:rarity[m.rarity].label}};
+window.masonReady=()=>missions.filter(m=>!state.owned.includes(m.id)&&condition(m.id));
+window.masonChestGift=()=>{const l=missions.filter(m=>!['m3','m6','m10'].includes(m.id)),m=l[Math.floor(Math.random()*l.length)],dup=state.owned.includes(m.id);if(dup){let d={};try{d=JSON.parse(localStorage.getItem('mx_dups'))||{}}catch(e){}d[m.id]=(d[m.id]||1)+1;localStorage.setItem('mx_dups',JSON.stringify(d))}else state.owned.push(m.id);save();renderAll();syncGifts();return{icon:m.gift,color:rarity[m.rarity].color,label:rarity[m.rarity].label,dup}};
 window.masonShare=()=>{
  const url='https://t.me/share/url?url='+encodeURIComponent('https://t.me/iMasonApp')+'&text='+encodeURIComponent('Заходи в MasonApp!');
  // сначала засчитываем: Telegram может свернуть приложение при открытии окна
@@ -3091,9 +3093,8 @@ function compat(){
   function draw(){
     const res=pick.map((v,i)=>v?manual[i]||birth(v):'');
     c.innerHTML=pick.map((v,i)=>{const b=res[i],a=b&&astro(b);return `<div class="xp"><select data-i="${i}"><option value="">Выбрать…</option>${['me',...friends,'date'].map(f=>`<option value="${esc(f)}" ${f===v?'selected':''}>${f==='date'?'➕ Ввести дату рождения':esc(name(f))}</option>`).join('')}</select>${v?`<input type="date" data-d="${i}" value="${b}" min="1901-01-01" max="${new Date().toISOString().slice(0,10)}">`:''}${a?`<b>${Z[a.z][0]}</b>${a.edge?' (граница знаков, важно время рождения)':''}<br>${C[a.c]}, стихия: ${a.e}<br>По мифологии: ${Z[a.z][1]}<br>Число судьбы: ${a.num}`:''}</div>`}).join('');
-    if(res[0]&&res[1]){const r=match(...res.map(astro));c.insertAdjacentHTML('beforeend',`<div class="xs">${r.all}%</div><b>${r.all>=80?'Отличная пара':r.all>=65?'Хорошо ладите':r.all>=50?'Нужно чуть терпения':'Вы очень разные'}</b><span class="xm">Знаки ${r.w}% · восточный гороскоп ${r.h}% · числа ${r.m}%</span>`)}
-    c.insertAdjacentHTML('beforeend','<span class="xm" style="margin-top:10px">Гороскоп для развлечения. Свою дату рождения увидят в приложении другие пользователи.</span>');
-    c.querySelectorAll('[data-i]').forEach(e=>e.onchange=()=>{pick[e.dataset.i]=e.value;delete manual[e.dataset.i];draw()});
+    if(res[0]&&res[1]){const r=match(...res.map(astro));c.insertAdjacentHTML('beforeend',`<div class="xs">${r.all}%</div><b>${r.all>=80?'Отличная пара':r.all>=65?'Хорошо ладите':r.all>=50?'Нужно чуть терпения':'Вы очень разные'}</b><span class="xm">Знаки ${r.w}% · восточный гороскоп ${r.h}% · числа ${r.m}%</span><button class="mc"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 7l9-2 3 14-9 2zM13 4l8 2-3 13-3-.7"/></svg>Моя пара</button>`);c.querySelector('.mc').onclick=()=>pairCard(pick.map(v=>v==='me'?(SOC.myun||'Я'):v==='date'?'Друг':socName(v)),res.map(astro),r)}
+        c.querySelectorAll('[data-i]').forEach(e=>e.onchange=()=>{pick[e.dataset.i]=e.value;delete manual[e.dataset.i];draw()});
     c.querySelectorAll('[data-d]').forEach(e=>e.onchange=()=>{const i=e.dataset.d,v=pick[i];if(!e.value||e.value<e.min||e.value>e.max)return;manual[i]=e.value;if(v==='me')put('mx_birth',e.value);else if(v!=='date')put('mx_b_'+v,e.value);draw()});
   }
   draw();
@@ -3103,6 +3104,90 @@ addEventListener('touchstart',e=>{const t=e.target;sx=null;if(e.touches.length>1
   for(let n=t;n&&n!==document.body;n=n.parentElement)if(n.scrollWidth>n.clientWidth+5&&/auto|scroll/.test(getComputedStyle(n).overflowX))return;
   sx=e.touches[0].clientX;sy=e.touches[0].clientY},{capture:true,passive:true});
 addEventListener('touchend',e=>{if(sx===null)return;const p=e.changedTouches[0];if(p.clientX-sx<-80&&Math.abs(p.clientY-sy)<60&&typeof SOC!=='undefined')compat();sx=null},{capture:true,passive:true});
+// карточка «Моя пара»
+function pairCard(n,a,r){
+  const d=Object.assign({c1:'#5ac8fa',c2:'#ff2d55',st:'light',em:'❤️',fx:'✨',title:'Моя пара'},get('mx_pair',{}));
+  const o=document.createElement('div');o.className='xg';
+  const row=(label,key,list)=>`<div class="pr"><small>${label}</small>${list.map(v=>`<button data-k="${key}" data-v="${v[0]}">${v[1]}</button>`).join('')}</div>`;
+  const sets=[['#5ac8fa','#ff2d55'],['#ff9a9e','#a18cd1'],['#11998e','#38ef7d'],['#f7971e','#ffd200'],['#0f0c29','#7f00ff'],['#000000','#434343']];
+  o.innerHTML=`<div><button class="x">✕</button><h3>Карточка пары</h3><img alt="Карточка пары" style="position:sticky;top:0;z-index:2;display:block;margin:auto;height:min(40vh,420px);max-width:100%;border-radius:20px">
+  <div class="pr"><small>Готовые цвета</small>${sets.map(s=>`<button class="dot" aria-label="Цвета" data-set="${s}" style="background:linear-gradient(135deg,${s})"></button>`).join('')}</div>
+  <div class="pr"><small>Свои цвета фона</small><input type="color" data-i="c1" value="${d.c1}"><input type="color" data-i="c2" value="${d.c2}"></div>
+  ${row('Стиль','st',[['light','Светлое стекло'],['dark','Тёмное стекло'],['clear','Прозрачное']])}
+  ${row('Значок','em',['❤️','💞','🔥','👁','🦄','👽'].map(e=>[e,e]))}
+  ${row('Узор','fx',[['','Нет'],['✨','✨'],['💗','💗'],['⭐','⭐'],['🌸','🌸'],['❄️','❄️']])}
+  <div class="pr"><small>Заголовок</small><input data-i="title" maxlength="24" style="width:100%;box-sizing:border-box"></div>
+  <button class="go" style="width:100%;margin-top:12px;background:#0a84ff;color:#fff">✈️ Отправить другу в Telegram</button></div>`;
+  const img=o.querySelector('img');let url;
+  function render(){
+    const v=document.createElement('canvas');v.width=800;v.height=1000;const x=v.getContext('2d');x.textAlign='center';
+    const grad=(x0,y0,x1,y1)=>{const g=x.createLinearGradient(x0,y0,x1,y1);g.addColorStop(0,d.c1);g.addColorStop(1,d.c2);return g};
+    const round=(X,Y,w,h,rad)=>{x.beginPath();x.roundRect?x.roundRect(X,Y,w,h,rad):x.rect(X,Y,w,h)};
+    x.fillStyle=grad(0,0,800,1000);x.fillRect(0,0,800,1000);
+    [[90,110,260],[720,880,320],[730,190,150]].forEach(([X,Y,R])=>{const g=x.createRadialGradient(X,Y,0,X,Y,R);g.addColorStop(0,'#ffffff77');g.addColorStop(1,'#ffffff00');x.fillStyle=g;x.fillRect(0,0,800,1000)});
+    const dark=d.st==='dark',ink=d.st==='light'?'#15161c':'#fff';
+    x.save();x.shadowColor='#0006';x.shadowBlur=d.st==='clear'?0:50;x.shadowOffsetY=20;x.fillStyle={light:'#ffffffe0',dark:'#0e0f16cc',clear:'#ffffff24'}[d.st];round(55,55,690,890,64);x.fill();x.restore();
+    x.strokeStyle=dark?'#ffffff40':'#fff';x.lineWidth=3;round(55,55,690,890,64);x.stroke();
+    const t=(s,X,Y,px,w=620,col=ink)=>{x.fillStyle=col;x.font=`800 ${px}px system-ui`;x.fillText(s,X,Y,w)};
+    if(d.fx)[[25,60],[765,45],[30,480],[772,560],[40,970],[755,975],[400,38],[405,985],[110,165],[690,880]].forEach(([X,Y],i)=>t(d.fx,X,Y,i%2?30:44));
+    t(d.title,400,160,58);
+    [0,1].forEach(i=>{const X=i?570:230,[si,...sn]=Z[a[i].z][0].split(' '),[an,...nm]=C[a[i].c].split(' ');
+      x.beginPath();x.arc(X,335,90,0,7);x.fillStyle=grad(X-90,245,X+90,425);x.fill();x.lineWidth=7;x.strokeStyle='#fff';x.stroke();
+      t(si,X,370,100,160,'#fff');t(n[i],X,480,40,290);t(sn.join(' '),X,525,32);
+      t(an+' '+nm.join(' '),X,575,32,290)});
+    t(d.em,400,362,80);
+    t(r.all+'%',400,750,160,620,d.st==='light'?grad(220,0,580,0):ink);
+    x.fillStyle=dark?'#ffffff26':'#00000018';round(150,785,500,18,9);x.fill();x.fillStyle=grad(150,0,650,0);round(150,785,5*r.all,18,9);x.fill();
+    t(r.all>=80?'Отличная пара':r.all>=65?'Хорошо ладите':r.all>=50?'Нужно чуть терпения':'Вы очень разные',400,865,44);
+    t('MasonApp · t.me/iMasonApp',400,915,26);
+    url=img.src=v.toDataURL('image/png');put('mx_pair',d);
+    o.querySelectorAll('[data-k]').forEach(b=>b.classList.toggle('on',d[b.dataset.k]===b.dataset.v));
+  }
+  const title=o.querySelector('[data-i=title]');title.value=d.title;
+  o.oninput=e=>{const k=e.target.dataset.i;if(k){d[k]=e.target.value;render()}};
+  o.onclick=e=>{
+    if(e.target===o||e.target.closest('.x'))return o.remove();
+    const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.k){d[b.dataset.k]=b.dataset.v;render()}
+    if(b.dataset.set){[d.c1,d.c2]=b.dataset.set.split(',');o.querySelector('[data-i=c1]').value=d.c1;o.querySelector('[data-i=c2]').value=d.c2;render()}
+  };
+  o.querySelector('.go').onclick=()=>{
+    const text=`Наша совместимость: ${n[0]} + ${n[1]} = ${r.all}% 💞`,link='https://t.me/share/url?url='+encodeURIComponent('https://t.me/iMasonApp')+'&text='+encodeURIComponent(text);
+    const open=()=>window.Telegram?.WebApp?.openTelegramLink?window.Telegram.WebApp.openTelegramLink(link):window.open(link,'_blank');
+    const raw=atob(url.split(',')[1]),file=new File([Uint8Array.from(raw,c=>c.charCodeAt(0))],'para.png',{type:'image/png'});
+    if(navigator.canShare?.({files:[file]}))navigator.share({files:[file],text}).catch(e=>{if(e.name!=='AbortError')open()});else open();
+  };
+  document.body.append(o);render();
+}
+// уведомление о выполненном задании
+function notice(icon,title,text){
+  const o=document.createElement('div');o.className='xn';o.setAttribute('role','status');
+  o.innerHTML=`<span>${icon}</span><div><b>${title}</b><br>${text}</div>`;o.onclick=()=>o.remove();document.body.append(o);setTimeout(()=>o.remove(),5000);
+}
+// сундук за новый уровень
+const CHEST='<svg width="150" height="130" viewBox="0 0 120 104"><g class="lid"><path d="M14 44V34C14 6 106 6 106 34v10z" fill="#b0702c" stroke="#ffd34e" stroke-width="5"/></g><rect x="14" y="48" width="92" height="48" rx="8" fill="#8a5420" stroke="#ffd34e" stroke-width="5"/><rect x="50" y="42" width="20" height="24" rx="5" fill="#ffd34e"/></svg>';
+function chest(n){
+  const o=document.createElement('div');o.className='xg chest';
+  o.innerHTML=`<div><h3>Уровень ${n}!</h3><div class="ch">${CHEST}</div><p>Тебе достался сундук</p><button class="go" style="width:100%">Открыть сундук</button></div>`;
+  document.body.append(o);
+  const b=o.querySelector('.go');
+  b.onclick=()=>{
+    const g=window.masonChestGift?.();if(!g){o.remove();return}
+    put('mx_chest',n);o.querySelector('.ch').classList.add('open');b.disabled=true;
+    setTimeout(()=>{o.querySelector('.ch').innerHTML=`<div class="prize" style="box-shadow:0 0 40px ${g.color}">${g.icon}</div>`;o.querySelector('p').textContent=g.label+(g.dup?' · ещё один такой же':'')+' подарок уже в «Моих подарках»';b.textContent='Забрать';b.disabled=false;b.onclick=()=>o.remove()},700);
+  };
+}
+const born=Date.now();
+setInterval(()=>{
+  if(typeof SOC==='undefined'||Date.now()-born<12000)return;
+  const ready=window.masonReady?.()||[],seen=get('mx_noted',null),fresh=seen?ready.filter(m=>!seen.includes(m.id)):[];
+  if(!seen||fresh.length)put('mx_noted',[...new Set([...(seen||[]),...ready.map(m=>m.id)])]);
+  fresh.forEach((m,i)=>setTimeout(()=>notice(m.gift,'Задание выполнено!',escText(m.text)+' Забери подарок в заданиях.'),i*5200));
+  const n=level(stats(me())).n,last=get('mx_chest',null);
+  if(last===null)put('mx_chest',n);else if(n>last&&!document.querySelector('.xg,#gfWin,#mnSplash,#gkSplash'))chest(last+1);
+},2000);
+const escText=s=>String(s).replace(/</g,'&lt;');
+window.mxDemo={chest,notice};
 window.mxCompat=compat;window.mxAch=achievements;
 })();
 </script>
@@ -3127,5 +3212,14 @@ body.light .gx-hero{background:#0000000a}
 body.light .dm-win .red{color:#d70015!important}
 body.light .dm-win .dm-grid button{background:none}
 </style>
+<style>
+.xn{position:fixed;z-index:100002;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 12px);max-width:420px;margin:auto;display:flex;gap:12px;align-items:center;padding:14px 16px;border-radius:26px;font:13px/1.4 system-ui;backdrop-filter:blur(28px) saturate(180%);background:#22242de6;border:1px solid #ffffff30;color:#f3f4f8;box-shadow:0 12px 40px #0006;animation:xn .45s cubic-bezier(.2,1.4,.4,1)}
+body.light .xn{background:#ffffffe6;border-color:#fff;color:#15161c}
+.xn span{font-size:34px}@keyframes xn{from{transform:translateY(-130%);opacity:0}}
+.xg .mc{display:inline-flex;gap:8px;align-items:center;margin-top:14px;font-weight:700}
+.chest .ch{min-height:140px;display:flex;justify-content:center;align-items:center}.chest .lid{transform-origin:14px 44px;transition:transform .5s}.chest .open .lid{transform:rotate(-32deg) translateY(-6px)}
+.prize{font-size:72px;width:120px;height:120px;border-radius:50%;display:flex;align-items:center;justify-content:center;animation:pz .6s cubic-bezier(.2,1.6,.4,1)}@keyframes pz{from{transform:scale(0) rotate(-60deg)}}
+</style>
+<style>.xg .pr{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:12px}.pr small{width:100%;opacity:.7}.xg .pr button.on{outline:2px solid #0a84ff}.xg .pr button.dot{width:36px;height:36px;border-radius:50%;padding:0}.xg .pr input[type=color]{width:64px;height:40px;padding:4px}</style>
 </body>
 </html> 
